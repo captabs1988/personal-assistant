@@ -1,23 +1,31 @@
 # Personal Assistant
 
-A one-page app for a busy building manager. Record what vendors, staff and you say, turn it into a to-do list, and get automatic briefings through the day.
+A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits, rank them.
 
-## What it does
+## Two panels
 
-- **Capture**: pick who is talking, tap the red button and speak. Say "next" between jobs.
-- **Make draft**: your notes are split into jobs with a priority, category, person and due date. Fix anything, then push to To Do.
-- **To Do**: jobs grouped by priority. Tick to finish, tap to edit. Promises from other people go in the Waiting list.
-- **Briefings**: morning briefing, midday debrief and end of day debrief are made automatically at the times in Settings. Copy or send them on WhatsApp.
-- **People**: a dated log of who said what.
+**Record**
+- Tap the red button, talk, tap again to stop.
+- Each recording lands under the mic with the time, newest first.
+- Tap any recording to edit it.
+- Tap "Push to dashboard" on the ones worth keeping.
+- Keeps the last 100 recordings. The oldest drops off when a new one comes in.
+
+**Dashboard**
+- Every pushed task gets a number and the date and time it was recorded.
+- Tap "+ Deadline" to pick a date. It shows days left, or days late in red.
+- Hold the dotted handle and slide a task up or down. The numbers follow.
+- Tick when done. Done tasks sit in a folded list where you can put them back or delete them.
+- "Sort" orders by deadline. "Copy" gives a WhatsApp-ready list.
 
 ## Using it
 
 1. Open the GitHub Pages link in Safari on your iPhone.
 2. Tap Share, then Add to Home Screen, so it opens like an app.
-3. Recording needs Siri and Dictation switched on (Settings, Siri). If the red button does not work, tap the notes box and use the mic on your keyboard.
+3. Recording needs Siri and Dictation switched on (Settings, Siri). If the red button cannot record, it opens a blank note so you can use the mic on your keyboard.
 
 ## Good to know
 
-- Everything is saved in the browser on that one device. The iPhone and an iPad keep separate lists.
-- Use Settings, Copy backup now and then, and paste it into Notes.
+- Everything is saved in the browser on that one device.
+- Menu, Copy backup now and then, and paste it into Notes.
 - No server, no login, no running costs. It is a single `index.html` file.

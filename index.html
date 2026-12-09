@@ -31,7 +31,7 @@ button{cursor:pointer}
 .topin{max-width:720px;margin:auto;display:flex;align-items:center;gap:10px}
 .top h1{font-size:27px}
 .top p{margin:0;font-size:14px;opacity:.8}
-.ib{margin-left:auto;flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;display:grid;place-items:center}
+.ib+.ib{margin-left:0}.ib{margin-left:auto;flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;display:grid;place-items:center}
 .ib svg{width:22px;height:22px}
 main{max-width:720px;margin:auto;padding:0 max(4vw,16px)}
 .mz{position:sticky;top:0;z-index:4;background:var(--bg);padding:max(14px,env(safe-area-inset-top)) 0 14px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
@@ -100,7 +100,7 @@ main{max-width:720px;margin:auto;padding:0 max(4vw,16px)}
 .prog i{display:block;height:100%;width:0;background:var(--act);border-radius:4px}
 .over .prog i{background:var(--late)}
 .crow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.left{grid-column:1/-1;font:700 24px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.left{display:block;margin-bottom:8px;font:700 24px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .over .left{color:var(--late)}
 .empty{color:var(--mute);margin:18px 2px}
 details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:12px 0 4px}
@@ -138,6 +138,20 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700}
 .seg button[aria-pressed=true]{background:var(--rail);border-color:var(--rail);color:#fff}
 .note{color:var(--mute);font-size:15px;margin:0}
+.acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.acts.a3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ab{min-height:42px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px;color:var(--ink);padding:0 4px;white-space:nowrap}
+.ab.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.ab.pr[aria-pressed=true]{background:var(--late);border-color:var(--late);color:#fff}
+.pp{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:99px;background:var(--late);color:#fff;font-weight:700;font-size:14px}
+.skh{display:flex;align-items:center;gap:8px;margin:22px 0 8px}
+.skh h3{margin:0;font:700 21px 'Barlow Condensed',sans-serif;color:var(--mute)}
+.srow{background:var(--soft);border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.srow p{margin:0 0 8px;color:var(--mute);font-weight:600;overflow-wrap:anywhere}
+.srow .row .btn{flex:1 1 0}
+.arow{border-bottom:1px solid var(--line);padding:10px 0}
+.arow p{margin:0;font-weight:600;overflow-wrap:anywhere}
+.arow small{display:block;color:var(--mute);font-size:14px;margin:2px 0 8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:#10201b;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px);box-shadow:0 12px 30px -10px #000c}
 .toast button{min-height:40px;border:0;background:#ffffff26;color:#fff;border-radius:8px;padding:0 14px;font-weight:700}
 </style>
@@ -145,6 +159,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 <body>
 <header class="top"><div class="topin">
   <div><h1>Personal Assistant</h1><p id="dt"></p></div>
+  <button class="ib" id="archBtn" aria-label="Archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></button>
   <button class="ib" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
 </div></header>
 
@@ -169,6 +184,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div class="bar" id="todoBar"></div>
     <p class="hint">Tap to edit · swipe right = done · swipe left = delete · hold to move</p>
     <div id="todoList"></div>
+    <div id="todoSkip"></div>
     <details class="done" id="todoDone"><summary id="todoDoneSum">Done today</summary><div id="todoDoneList"></div></details>
   </section>
 
@@ -176,6 +192,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div class="bar"><h2>Briefings</h2><small id="briefCount"></small><span class="sp"></span><button class="btn sm" id="sortBtn" aria-label="Sort by deadline">Sort</button><button class="btn sm" id="copyBrief">Copy</button></div>
     <p class="hint">Tap to edit · swipe right = done · swipe left = delete · hold to move</p>
     <div id="briefList"></div>
+    <div id="briefSkip"></div>
     <details class="done" id="briefDone"><summary id="briefDoneSum">Done</summary><div id="briefDoneList"></div><div class="row" style="margin-top:10px"><button class="btn sm danger" id="clrBriefDone">Clear all done</button></div></details>
   </section>
 </main>
@@ -194,7 +211,13 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input class="in" id="edTagIn" placeholder="New tag, e.g. Vendors" aria-label="New tag" autocomplete="off"><button class="btn" id="edTagAdd">Add</button></div></div>
   <div class="fld" id="edLenBox"><span class="lbl">Length</span><div class="seg" id="edLen"></div></div>
   <div class="fld" id="edDlBox"><span class="lbl">Deadline</span><div class="row" style="flex-wrap:nowrap"><input class="in" type="date" id="edDl" aria-label="Deadline"><button class="btn" id="edDlClr">Clear</button></div></div>
-  <div class="row"><button class="btn" id="edDone">Mark done</button><button class="btn" id="edToTodo">Add to To do</button><span class="sp"></span><button class="btn danger" id="edDel">Delete</button></div>
+  <div class="row"><button class="btn" id="edDone">Mark done</button><button class="btn" id="edToTodo">Today: move to To do</button><span class="sp"></span><button class="btn danger" id="edDel">Delete</button></div>
+</div></div>
+
+<div class="sheet" id="arch" hidden><div role="dialog" aria-modal="true" aria-labelledby="aH">
+  <div class="shh"><h2 id="aH">Archive</h2><button class="btn pri" id="archClose">Done</button></div>
+  <div id="archList"></div>
+  <div class="row" style="margin-top:14px"><button class="btn danger" id="archClear">Empty archive</button></div>
 </div></div>
 
 <div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="mH">
@@ -235,7 +258,8 @@ const colStyle=c=>COLS[c]?'--tc:'+COLS[c][0]+';--tci:'+COLS[c][1]:'';
 
 /* ---------- storage ---------- */
 const KEY='pa.v3',MAX=100;
-const fresh=()=>({entries:[],brief:[],todo:[],tags:[],run:{on:false,cur:0,beeped:''},day:'',lang:'en-GB'});
+const fresh=()=>({entries:[],brief:[],todo:[],tags:[],archive:[],run:{on:false,cur:0,beeped:''},day:'',lang:'en-GB'});
+const isOpen=t=>!t.done&&!t.skipped;
 function fromV2(o){
   const s=fresh();
   s.entries=(o.entries||[]).slice(0,MAX).map(e=>({id:e.id||uid(),text:String(e.text||''),at:e.at||Date.now(),sent:e.pushed?'b':''}));
@@ -279,7 +303,9 @@ function dlInfo(d){
   if(n===1)return {cls:'soon',txt:'Due tomorrow',st:'var(--soon)'};
   return {cls:'ok',txt:lbl+' · '+n+'d left',st:'var(--ok)'};
 }
-const newTodo=(text,mins)=>({id:uid(),text,mins:mins||20,color:'',tag:'',done:false,doneAt:0,startedAt:0,carried:''});
+const newTodo=(text,mins)=>({id:uid(),text,mins:mins||20,color:'',tag:'',done:false,doneAt:0,startedAt:0,carried:'',pri:false,skipped:false});
+const newBrief=(text,rec)=>({id:uid(),text,rec:rec||Date.now(),deadline:'',done:false,doneAt:0,color:'',tag:'',pri:false,skipped:false});
+function toTop(arr,t,afterFirst){const a=arr.filter(x=>x!==t),o=a.filter(isOpen),anchor=afterFirst?o[1]:o[0],i=anchor?a.indexOf(anchor):a.length;a.splice(i,0,t);return a}
 
 /* ---------- carry over: a new day keeps only unfinished to-dos ---------- */
 function rollDay(){
@@ -290,7 +316,7 @@ function rollDay(){
 
 /* ---------- to-do schedule: 20 minute slots that shift to fit ---------- */
 function schedule(){
-  const open=S.todo.filter(t=>!t.done),now=Date.now(),out={};
+  const open=S.todo.filter(isOpen),now=Date.now(),out={};
   if(!S.run.on){let t=now;open.forEach(x=>{out[x.id]={start:t,end:t+x.mins*6e4,state:'plan'};t+=x.mins*6e4});return {out,end:t,open}}
   let t=S.run.cur;
   open.forEach((x,i)=>{
@@ -311,11 +337,11 @@ function renderRec(){
   let h='',last='';
   for(const e of E){
     const d=dayLbl(e.at);if(d!==last){h+='<p class="day">'+esc(d)+'</p>';last=d}
-    h+='<article class="ent'+(e.sent?' sent':'')+'" data-id="'+esc(e.id)+'"><div class="h"><b>'+hm(e.at)+'</b>'+(e.sent?'<span class="tag">'+(e.sent==='bt'?'In Briefings + To do':'In Briefings')+'</span>':'')+'<span class="sp"></span><button class="ic" data-a="del" aria-label="Delete recording">'+ICX+'</button></div>'+
+    h+='<article class="ent'+(e.sent?' sent':'')+'" data-id="'+esc(e.id)+'"><div class="h"><b>'+hm(e.at)+'</b>'+(e.sent?'<span class="tag">'+({b:'In Briefings',t:'In To do',bt:'In Briefings + To do'}[e.sent]||'')+'</span>':'')+'<span class="sp"></span><button class="ic" data-a="del" aria-label="Delete recording">'+ICX+'</button></div>'+
       '<textarea class="txt" rows="1" aria-label="Recording at '+hm(e.at)+'">'+esc(e.text)+'</textarea>'+
-      '<div class="f"><button class="btn sm" data-a="both">Both</button><button class="btn sm'+(e.sent?'':' pri')+'" data-a="brief">'+(e.sent?'Briefings again':'Briefings')+ICGO+'</button></div></article>';
+      '<div class="f"><button class="btn sm" data-a="todo">To do</button><button class="btn sm" data-a="both">Both</button><button class="btn sm'+(e.sent?'':' pri')+'" data-a="brief">Briefings'+ICGO+'</button></div></article>';
   }
-  $('#ents').innerHTML=h||'<p class="empty">Nothing recorded yet. Tap the red button and talk. Each recording lands here with the time. Edit it if you need to, then push it to Briefings, or to Both (Briefings and To do).</p>';
+  $('#ents').innerHTML=h||'<p class="empty">Nothing recorded yet. Tap the red button and talk. Each recording lands here with the time. Edit it if you need to, then push it to Briefings, To do, or Both.</p>';
   document.querySelectorAll('#ents .txt').forEach(grow);
 }
 function renderTodo(){
@@ -328,25 +354,30 @@ function renderTodo(){
     const s=out[t.id],cur=S.run.on&&i===0;
     return '<div class="cw'+(cur?' fixed':'')+'" data-id="'+esc(t.id)+'"><article class="card'+(t.color?' hc':'')+(cur?' cur':'')+(s.state==='over'?' over':'')+(s.state==='plan'?' plan':'')+'" style="'+colStyle(t.color)+'">'+
       '<div class="tcol"><b>'+hm(s.start)+'</b><small>'+hm(s.end)+'</small></div>'+
-      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta"><button class="len" data-a="len" aria-label="Length, tap to change">'+t.mins+' min</button>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+(t.carried?'<span class="cr">From '+esc(t.carried)+'</span>':'')+'</div>'+
-      (cur?'<div class="prog"><i id="pbar"></i></div><div class="crow"><span class="left" id="left"></span><button class="btn sm" data-a="plus">+10 min</button><button class="btn sm go" data-a="done">Done</button></div>':'')+'</div>'+
-      (cur?'<span></span>':'<button class="hd" aria-label="Drag to move">'+ICHD+'</button>')+'</article></div>';
+      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta">'+(t.pri?'<span class="pp">Priority</span>':'')+'<button class="len" data-a="len" aria-label="Length, tap to change">'+t.mins+' min</button>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+(t.carried?'<span class="cr">From '+esc(t.carried)+'</span>':'')+'</div>'+
+      (cur?'<div class="prog"><i id="pbar"></i></div><span class="left" id="left"></span>':'')+'</div>'+
+      (cur?'<span></span>':'<button class="hd" aria-label="Drag to move">'+ICHD+'</button>')+
+      (cur?'<div class="acts a3"><button class="ab" data-a="skip">Skip</button><button class="ab" data-a="plus">+10 min</button><button class="ab ok" data-a="done">Done</button></div>'
+          :'<div class="acts a3"><button class="ab" data-a="skip">Skip</button><button class="ab ok" data-a="done">Done</button><button class="ab pr" data-a="pri" aria-pressed="'+!!t.pri+'">Priority</button></div>')+'</article></div>';
   }).join(''):'<p class="empty">Nothing to do yet. Paste a list above, or push a recording with "Both".</p>';
   $('#todoDone').hidden=!done.length;$('#todoDoneSum').textContent='Done today ('+done.length+')';
   $('#todoDoneList').innerHTML=done.map(t=>'<div class="drow" data-id="'+esc(t.id)+'"><button class="ic ok" data-a="undo" aria-label="Not done, put it back">'+ICOK+'</button><p>'+esc(t.text)+'</p><small>'+(t.startedAt?hm(t.startedAt)+' to ':'')+hm(t.doneAt)+'</small><button class="ic" data-a="del" aria-label="Delete for good">'+ICX+'</button></div>').join('');
+  renderSkip('todo');
   if(!open.length&&!$('#pasteBox').open)$('#pasteBox').open=true;
   tickRun(true);
 }
 function renderBrief(){
-  const open=S.brief.filter(t=>!t.done),done=S.brief.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt);
+  const open=S.brief.filter(isOpen),done=S.brief.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt);
   $('#briefCount').textContent=open.length+' open';$('#tbBrief').textContent=open.length;
   $('#sortBtn').hidden=open.filter(t=>t.deadline).length<2;$('#copyBrief').hidden=!open.length;
   $('#briefList').innerHTML=open.length?open.map((t,i)=>{
     const d=dlInfo(t.deadline);
     return '<div class="cw" data-id="'+esc(t.id)+'"><article class="card'+(t.color?' hc':'')+'" style="'+colStyle(t.color)+'"><span class="num" style="--st:'+(d.st||'var(--ink)')+'">'+(i+1)+'</span>'+
-      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta"><span class="rec">'+esc(fmtD(t.rec))+' '+hm(t.rec)+'</span><label class="dl '+d.cls+'"><span>'+esc(d.txt)+'</span><input type="date" data-a="dl" value="'+esc(t.deadline)+'" aria-label="Deadline"></label>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+'</div></div>'+
-      '<button class="hd" aria-label="Drag to move">'+ICHD+'</button></article></div>';
+      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta">'+(t.pri?'<span class="pp">Priority</span>':'')+'<span class="rec">'+esc(fmtD(t.rec))+' '+hm(t.rec)+'</span><label class="dl '+d.cls+'"><span>'+esc(d.txt)+'</span><input type="date" data-a="dl" value="'+esc(t.deadline)+'" aria-label="Deadline"></label>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+'</div></div>'+
+      '<button class="hd" aria-label="Drag to move">'+ICHD+'</button>'+
+      '<div class="acts"><button class="ab" data-a="skip">Skip</button><button class="ab ok" data-a="done">Done</button><button class="ab" data-a="today">Today</button><button class="ab pr" data-a="pri" aria-pressed="'+!!t.pri+'">Priority</button></div></article></div>';
   }).join(''):'<p class="empty">Nothing in Briefings. On Record, tap "Briefings" on the recordings you want to keep.</p>';
+  renderSkip('brief');
   $('#briefDone').hidden=!done.length;$('#briefDoneSum').textContent='Done ('+done.length+')';
   $('#briefDoneList').innerHTML=done.map(t=>'<div class="drow" data-id="'+esc(t.id)+'"><button class="ic ok" data-a="undo" aria-label="Not done, put it back">'+ICOK+'</button><p>'+esc(t.text)+'</p><small>'+esc(fmtD(t.doneAt))+'</small><button class="ic" data-a="del" aria-label="Delete for good">'+ICX+'</button></div>').join('');
 }
@@ -364,10 +395,12 @@ $('#ents').addEventListener('click',ev=>{
   const a=ev.target.closest('[data-a]');if(!a)return;const e=entOf(a);if(!e)return;
   if(a.dataset.a==='del'){const i=S.entries.indexOf(e);S.entries.splice(i,1);save();renderRec();toast('Recording deleted','Undo',()=>{S.entries.splice(i,0,e);save();renderRec()});return}
   const text=e.text.trim();if(!text)return toast('Nothing to push yet');
-  S.brief.push({id:uid(),text,rec:e.at,deadline:'',done:false,doneAt:0,color:'',tag:''});
-  if(a.dataset.a==='both'){S.todo.push(newTodo(text,20));e.sent='bt'}else if(e.sent!=='bt')e.sent='b';
+  const k=a.dataset.a,toB=k==='brief'||k==='both',toT=k==='todo'||k==='both',was=e.sent||'';
+  if(toB)S.brief.push(newBrief(text,e.at));
+  if(toT)S.todo.push(newTodo(text,20));
+  e.sent=(toB||was.includes('b')?'b':'')+(toT||was.includes('t')?'t':'');
   save();renderAll();
-  toast(a.dataset.a==='both'?'Added to Briefings and To do':'Added to Briefings as #'+S.brief.filter(t=>!t.done).length,'View',()=>go(a.dataset.a==='both'?'todo':'briefings'));
+  toast(k==='both'?'Added to Briefings and To do':k==='todo'?'Added to To do':'Added to Briefings as #'+S.brief.filter(isOpen).length,'View',()=>go(k==='brief'?'briefings':'todo'));
 });
 $('#clrSent').onclick=()=>{const old=S.entries.slice();S.entries=S.entries.filter(e=>!e.sent);save();renderRec();toast('Pushed recordings cleared','Undo',()=>{S.entries=old;save();renderRec()})};
 
@@ -477,23 +510,23 @@ function beep(){
 async function keepAwake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
 function doneTodo(t){
   const prevRun=Object.assign({},S.run),prev={done:t.done,doneAt:t.doneAt,startedAt:t.startedAt};
-  const first=S.todo.find(x=>!x.done);
+  const first=S.todo.find(isOpen);
   t.done=true;t.doneAt=Date.now();
   if(S.run.on&&first===t){t.startedAt=S.run.cur;S.run.cur=Date.now();S.run.beeped=''}
-  if(S.run.on&&!S.todo.some(x=>!x.done)){S.run.on=false;keepAwake(false)}
+  if(S.run.on&&!S.todo.some(isOpen)){S.run.on=false;keepAwake(false)}
   save();renderTodo();
-  toast(S.todo.some(x=>!x.done)?'Done':'All done. Nice work','Undo',()=>{Object.assign(t,prev);S.run=prevRun;if(S.run.on)keepAwake(true);save();renderTodo()});
+  toast(S.todo.some(isOpen)?'Done':'All done. Nice work','Undo',()=>{Object.assign(t,prev);S.run=prevRun;if(S.run.on)keepAwake(true);save();renderTodo()});
 }
 function delTodo(t){
-  const i=S.todo.indexOf(t),prevRun=Object.assign({},S.run),first=S.todo.find(x=>!x.done);
+  const i=S.todo.indexOf(t),prevRun=Object.assign({},S.run),first=S.todo.find(isOpen);
   S.todo.splice(i,1);
-  if(S.run.on&&first===t){S.run.cur=Date.now();S.run.beeped='';if(!S.todo.some(x=>!x.done)){S.run.on=false;keepAwake(false)}}
+  if(S.run.on&&first===t){S.run.cur=Date.now();S.run.beeped='';if(!S.todo.some(isOpen)){S.run.on=false;keepAwake(false)}}
   save();renderTodo();toast('Task deleted','Undo',()=>{S.todo.splice(i,0,t);S.run=prevRun;save();renderTodo()});
 }
 let lastMin=-1;
 function tickRun(force){
   if(!S.run.on)return;
-  const cur=S.todo.find(t=>!t.done);if(!cur)return;
+  const cur=S.todo.find(isOpen);if(!cur)return;
   const now=Date.now(),end=S.run.cur+cur.mins*6e4,left=end-now;
   const l=$('#left'),p=$('#pbar');
   if(l){const a=Math.abs(left),mm=Math.floor(a/6e4),ss=Math.floor(a%6e4/1000);l.textContent=left>=0?mm+':'+pad(ss)+' left':'Over by '+mm+':'+pad(ss)}
@@ -511,6 +544,8 @@ $('#todoList').addEventListener('click',e=>{
   if(a.dataset.a==='len'){t.mins=LENS[(LENS.indexOf(t.mins)+1)%LENS.length]||20;if(S.run.beeped===t.id)S.run.beeped='';save();renderTodo()}
   if(a.dataset.a==='plus'){t.mins+=10;S.run.beeped='';save();renderTodo();toast('+10 min, later tasks moved')}
   if(a.dataset.a==='done')doneTodo(t);
+  if(a.dataset.a==='skip')skipItem('todo',t);
+  if(a.dataset.a==='pri')togglePri('todo',t);
 },true);
 function doneRows(listSel,arr,render){
   $(listSel).addEventListener('click',e=>{
@@ -522,6 +557,86 @@ function doneRows(listSel,arr,render){
 doneRows('#todoDoneList',()=>S.todo,renderTodo);
 doneRows('#briefDoneList',()=>S.brief,renderBrief);
 
+/* ---------- skip, priority, today, archive ---------- */
+const listOf=k=>k==='todo'?S.todo:S.brief;
+const setList=(k,a)=>{if(k==='todo')S.todo=a;else S.brief=a};
+const rerender=k=>{if(k==='todo')renderTodo();else renderBrief()};
+function renderSkip(k){
+  const sk=listOf(k).filter(t=>t.skipped&&!t.done),box=$(k==='todo'?'#todoSkip':'#briefSkip');
+  box.innerHTML=sk.length?'<div class="skh"><h3>Skipped ('+sk.length+')</h3><span class="sp"></span><button class="btn sm" data-a="openarch">Open archive</button></div>'+
+    sk.map(t=>'<div class="srow" data-id="'+esc(t.id)+'"><p>'+esc(t.text)+'</p><div class="row">'+
+      (k==='todo'?'<button class="btn sm pri" data-a="back">Back to today</button>':'<button class="btn sm" data-a="back">Back to list</button><button class="btn sm pri" data-a="today">Today</button>')+
+      '<button class="btn sm" data-a="arch">Archive</button></div></div>').join(''):'';
+}
+function skipItem(k,t){
+  const list=listOf(k),i=list.indexOf(t),prevRun=Object.assign({},S.run),prevPri=t.pri;
+  const wasCur=k==='todo'&&S.run.on&&S.todo.find(isOpen)===t;
+  t.skipped=true;t.pri=false;list.splice(i,1);list.push(t);
+  if(wasCur){S.run.cur=Date.now();S.run.beeped='';if(!S.todo.some(isOpen)){S.run.on=false;keepAwake(false)}}
+  save();rerender(k);
+  toast('Skipped, moved to the bottom','Undo',()=>{t.skipped=false;t.pri=prevPri;const l=listOf(k);l.splice(l.indexOf(t),1);l.splice(i,0,t);S.run=prevRun;save();rerender(k)});
+}
+function unskip(k,t){const l=listOf(k);t.skipped=false;l.splice(l.indexOf(t),1);l.push(t);save();rerender(k);toast(k==='todo'?'Back on today\'s list':'Back on Briefings')}
+function togglePri(k,t){
+  t.pri=!t.pri;
+  if(t.pri)setList(k,toTop(listOf(k),t,k==='todo'&&S.run.on&&S.todo.find(isOpen)!==t));
+  save();rerender(k);toast(t.pri?'Priority, moved to the top':'Priority removed');
+}
+function moveToTodo(t){
+  const i=S.brief.indexOf(t);if(i<0)return;S.brief.splice(i,1);
+  const n=newTodo(t.text,20);n.color=t.color;n.tag=t.tag;n.pri=t.pri;
+  if(t.pri)S.todo=toTop(S.todo,n,S.run.on);else S.todo.push(n);
+  save();renderBrief();renderTodo();
+  toast('Moved to To do for today','Undo',()=>{S.todo=S.todo.filter(x=>x!==n);S.brief.splice(i,0,t);save();renderBrief();renderTodo()});
+}
+function archiveItem(k,t){
+  const l=listOf(k),i=l.indexOf(t);if(i<0)return;l.splice(i,1);
+  const rec={id:uid(),kind:k,at:Date.now(),item:t};S.archive.unshift(rec);S.archive=S.archive.slice(0,500);
+  save();rerender(k);
+  toast('Archived','Undo',()=>{S.archive=S.archive.filter(a=>a!==rec);listOf(k).splice(i,0,t);save();rerender(k)});
+}
+function renderArch(){
+  $('#archClear').hidden=!S.archive.length;
+  $('#archList').innerHTML=S.archive.length?S.archive.map(a=>'<div class="arow" data-id="'+esc(a.id)+'"><p>'+esc(a.item.text)+'</p><small>From '+(a.kind==='todo'?'To do':'Briefings')+' · archived '+esc(fmtD(a.at))+'</small><div class="row"><button class="btn sm pri" data-a="restore">Restore</button>'+(a.kind==='brief'?'<button class="btn sm" data-a="today">Today</button>':'')+'<button class="btn sm danger" data-a="del">Delete</button></div></div>').join(''):'<p class="empty">Nothing archived yet. Skip a task, then tap Archive in the Skipped section.</p>';
+}
+function openArch(){renderArch();$('#arch').hidden=false}
+const closeArch=()=>{$('#arch').hidden=true};
+$('#archBtn').onclick=openArch;$('#archClose').onclick=closeArch;
+$('#arch').addEventListener('click',e=>{
+  if(e.target===e.currentTarget)return closeArch();
+  const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('.arow'),a=r&&S.archive.find(x=>x.id===r.dataset.id);if(!a)return;
+  const i=S.archive.indexOf(a);S.archive.splice(i,1);const t=a.item;
+  if(b.dataset.a==='restore'){t.skipped=false;t.done=false;listOf(a.kind).push(t);toast('Restored to '+(a.kind==='todo'?'To do':'Briefings'))}
+  if(b.dataset.a==='today'){t.skipped=false;t.done=false;S.brief.push(t);save();moveToTodo(t)}
+  if(b.dataset.a==='del')toast('Deleted for good','Undo',()=>{S.archive.splice(i,0,a);save();renderArch()});
+  save();renderArch();renderTodo();renderBrief();
+});
+let archT;
+$('#archClear').onclick=e=>{
+  const b=e.currentTarget;
+  if(b.dataset.arm){S.archive=[];save();renderArch();b.dataset.arm='';b.textContent='Empty archive';toast('Archive emptied');return}
+  b.dataset.arm='1';b.textContent='Tap again to empty';clearTimeout(archT);archT=setTimeout(()=>{b.dataset.arm='';b.textContent='Empty archive'},4000);
+};
+['todo','brief'].forEach(k=>{
+  $(k==='todo'?'#todoSkip':'#briefSkip').addEventListener('click',e=>{
+    const b=e.target.closest('[data-a]');if(!b)return;
+    if(b.dataset.a==='openarch')return openArch();
+    const r=b.closest('.srow'),t=r&&listOf(k).find(x=>x.id===r.dataset.id);if(!t)return;
+    if(b.dataset.a==='back')unskip(k,t);
+    if(b.dataset.a==='today'){t.skipped=false;moveToTodo(t)}
+    if(b.dataset.a==='arch')archiveItem(k,t);
+  });
+});
+$('#briefList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const act=b.dataset.a;if(!['skip','done','today','pri'].includes(act))return;e.stopPropagation();
+  const cw=b.closest('.cw'),t=cw&&S.brief.find(x=>x.id===cw.dataset.id);if(!t)return;
+  if(act==='skip')skipItem('brief',t);
+  if(act==='done')doneBrief(t);
+  if(act==='today')moveToTodo(t);
+  if(act==='pri')togglePri('brief',t);
+},true);
+
 /* ---------- briefings ---------- */
 function doneBrief(t){t.done=true;t.doneAt=Date.now();save();renderBrief();toast('Done','Undo',()=>{t.done=false;save();renderBrief()})}
 function delBrief(t){const i=S.brief.indexOf(t);S.brief.splice(i,1);save();renderBrief();toast('Deleted','Undo',()=>{S.brief.splice(i,0,t);save();renderBrief()})}
@@ -529,13 +644,13 @@ $('#briefList').addEventListener('change',e=>{
   if(e.target.dataset.a!=='dl')return;const cw=e.target.closest('.cw'),t=cw&&S.brief.find(x=>x.id===cw.dataset.id);if(!t)return;
   t.deadline=e.target.value||'';save();renderBrief();
 });
-$('#clrBriefDone').onclick=()=>{const old=S.brief.slice();S.brief=S.brief.filter(t=>!t.done);save();renderBrief();toast('Done items cleared','Undo',()=>{S.brief=old;save();renderBrief()})};
+$('#clrBriefDone').onclick=()=>{const old=S.brief.slice();S.brief=S.brief.filter(isOpen);save();renderBrief();toast('Done items cleared','Undo',()=>{S.brief=old;save();renderBrief()})};
 $('#sortBtn').onclick=()=>{
-  const old=S.brief.slice(),open=S.brief.filter(t=>!t.done),withD=open.filter(t=>t.deadline).sort((a,b)=>a.deadline<b.deadline?-1:a.deadline>b.deadline?1:0);
-  S.brief=withD.concat(open.filter(t=>!t.deadline),S.brief.filter(t=>t.done));save();renderBrief();
+  const old=S.brief.slice(),open=S.brief.filter(isOpen),withD=open.filter(t=>t.deadline).sort((a,b)=>a.deadline<b.deadline?-1:a.deadline>b.deadline?1:0);
+  S.brief=withD.concat(open.filter(t=>!t.deadline),S.brief.filter(t=>!isOpen(t)));save();renderBrief();
   toast('Sorted by deadline','Undo',()=>{S.brief=old;save();renderBrief()});
 };
-const briefText=()=>{const o=S.brief.filter(t=>!t.done);return '*BRIEFING* '+fmtD(Date.now())+'\n\n'+(o.length?o.map((t,i)=>(i+1)+'. '+t.text.replace(/\s+/g,' ').trim()+(t.tag?' ['+t.tag+']':'')+(t.deadline?' ('+dlInfo(t.deadline).txt+')':'')).join('\n'):'Nothing open.')};
+const briefText=()=>{const o=S.brief.filter(isOpen);return '*BRIEFING* '+fmtD(Date.now())+'\n\n'+(o.length?o.map((t,i)=>(i+1)+'. '+(t.pri?'(PRIORITY) ':'')+t.text.replace(/\s+/g,' ').trim()+(t.tag?' ['+t.tag+']':'')+(t.deadline?' ('+dlInfo(t.deadline).txt+')':'')).join('\n'):'Nothing open.')};
 const planText=()=>{const {out,open}=schedule();return '*TO DO* '+fmtD(Date.now())+'\n\n'+(open.length?open.map(t=>hm(out[t.id].start)+' '+t.text.replace(/\s+/g,' ').trim()+' ('+t.mins+' min)'+(t.tag?' ['+t.tag+']':'')).join('\n'):'Nothing to do.')};
 $('#copyBrief').onclick=()=>copyText(briefText(),'Briefings copied');
 
@@ -659,7 +774,7 @@ $('#edDl').addEventListener('change',()=>{const t=edItem();t.deadline=$('#edDl')
 $('#edDlClr').onclick=()=>{const t=edItem();t.deadline='';$('#edDl').value='';save()};
 $('#edDone').onclick=()=>{const k=ed.kind,t=edItem();closeEd();if(k==='todo')doneTodo(t);else doneBrief(t)};
 $('#edDel').onclick=()=>{const k=ed.kind,t=edItem();closeEd();if(k==='todo')delTodo(t);else delBrief(t)};
-$('#edToTodo').onclick=()=>{const t=edItem();closeEd();const n=newTodo(t.text,20);n.color=t.color;n.tag=t.tag;S.todo.push(n);save();renderTodo();toast('Added to To do','View',()=>go('todo'))};
+$('#edToTodo').onclick=()=>{const t=edItem();closeEd();moveToTodo(t)};
 
 /* ---------- panels ---------- */
 const VIEWS=['record','todo','briefings'];
@@ -682,7 +797,7 @@ function openMenu(){
 const closeMenu=()=>{$('#sheet').hidden=true};
 $('#menuBtn').onclick=openMenu;$('#mClose').onclick=closeMenu;
 $('#sheet').addEventListener('click',e=>{if(e.target===e.currentTarget)closeMenu()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#ed').hidden)closeEd();else if(!$('#sheet').hidden)closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#arch').hidden)closeArch();else if(!$('#ed').hidden)closeEd();else if(!$('#sheet').hidden)closeMenu()});
 $('#lang').onchange=e=>{S.lang=e.target.value;save()};
 $('#mCopyB').onclick=()=>copyText(briefText(),'Briefings copied');
 $('#mCopyT').onclick=()=>copyText(planText(),'To do plan copied');

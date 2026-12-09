@@ -7,7 +7,7 @@ A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits
 **Record**
 - Tap the red button, talk, tap again to stop. Each recording lands under the mic with the time.
 - Tap a recording to edit it.
-- **Briefings** pushes it to Briefings (the default). **Both** pushes it to Briefings and To do.
+- Push it to **Briefings** (the default), **To do**, or **Both**.
 - Keeps the last 100 recordings. The oldest drops off when a new one comes in.
 
 **To do**
@@ -21,6 +21,14 @@ A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits
 **Briefings**
 - Numbered list with the date it was recorded and an optional deadline (days left, or days late in red).
 - Sort by deadline, copy as a WhatsApp list, or send a briefing to To do from its edit sheet.
+
+## Card buttons
+
+- **To do** cards: Skip, Done, Priority. The running task: Skip, +10 min, Done.
+- **Briefings** cards: Skip, Done, Today (moves it into To do), Priority.
+- **Priority** moves a card to the top (just under the running task) and marks it red. Tap again to remove the mark.
+- **Skip** drops a card into the Skipped section at the bottom. From there: Back to today (or Back to list), or Archive.
+- The **Archive** button (box icon, top right) opens everything archived. Restore it, send it to Today, or delete it for good.
 
 ## Gestures (To do and Briefings)
 

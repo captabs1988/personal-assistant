@@ -1,31 +1,40 @@
 # Personal Assistant
 
-A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits, rank them.
+A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits, run the day in 20 minute blocks.
 
-## Two panels
+## Three tabs
 
 **Record**
-- Tap the red button, talk, tap again to stop.
-- Each recording lands under the mic with the time, newest first.
-- Tap any recording to edit it.
-- Tap "Push to dashboard" on the ones worth keeping.
+- Tap the red button, talk, tap again to stop. Each recording lands under the mic with the time.
+- Tap a recording to edit it.
+- **Briefings** pushes it to Briefings (the default). **Both** pushes it to Briefings and To do.
 - Keeps the last 100 recordings. The oldest drops off when a new one comes in.
 
-**Dashboard**
-- Every pushed task gets a number and the date and time it was recorded.
-- Tap "+ Deadline" to pick a date. It shows days left, or days late in red.
-- Hold the dotted handle and slide a task up or down. The numbers follow.
-- Tick when done. Done tasks sit in a folded list where you can put them back or delete them.
-- "Sort" orders by deadline. "Copy" gives a WhatsApp-ready list.
+**To do**
+- Paste bullet points, a numbered list or table rows into "Paste a list or table". Each line becomes a 20 min task.
+- Write "30 min" or "1h" in a line to set its length. Tap the length on a card to cycle 10, 20, 30, 45, 60.
+- Tap **Start**: the first task goes on the clock and every task gets a time slot in order.
+- **Done** early or **+10 min** and every later slot shifts to fit.
+- Beeps and vibrates when a slot runs out (while the app is open; the screen stays on while running).
+- Unfinished tasks carry over to the next day, marked "From" the day they came from.
+
+**Briefings**
+- Numbered list with the date it was recorded and an optional deadline (days left, or days late in red).
+- Sort by deadline, copy as a WhatsApp list, or send a briefing to To do from its edit sheet.
+
+## Gestures (To do and Briefings)
+
+- Tap a card to edit text, colour, tag, length or deadline.
+- Swipe right = done. Swipe left = delete. Both can be undone.
+- Hold a card (or the dotted handle) and slide to move it up or down.
 
 ## Using it
 
 1. Open the GitHub Pages link in Safari on your iPhone.
-2. Tap Share, then Add to Home Screen, so it opens like an app.
-3. Recording needs Siri and Dictation switched on (Settings, Siri). If the red button cannot record, it opens a blank note so you can use the mic on your keyboard.
+2. Tap Share, then Add to Home Screen.
+3. Recording needs Siri and Dictation switched on. If the red button cannot record, it opens a blank note so you can use the keyboard mic.
 
 ## Good to know
 
-- Everything is saved in the browser on that one device.
-- Menu, Copy backup now and then, and paste it into Notes.
-- No server, no login, no running costs. It is a single `index.html` file.
+- Saved in the browser on one device. Menu, Copy backup now and then.
+- No server, no login, no running costs. One `index.html` file.

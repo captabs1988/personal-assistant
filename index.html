@@ -818,15 +818,16 @@ $('#edToTodo').onclick=()=>{const t=edItem();closeEd();moveToTodo(t)};
 $('#edOwner').onclick=()=>{const t=edItem();closeEd();S.ownDrafts.push({id:uid(),tag:t.tag||'General',text:t.text});save();renderOwner();toast('Added to the owner draft','View',()=>go('owner'))};
 
 /* ---------- owner briefing + Google connection ---------- */
-const CKEY='pa.conn';let C={url:'',key:'',lastDay:'',lastAt:0};
+const CKEY='pa.conn';let C={url:'',key:'',lastDay:'',lastAt:0,ok:false};
 try{const r=localStorage.getItem(CKEY);if(r)C=Object.assign(C,JSON.parse(r))}catch(e){}
 const saveC=()=>{try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}};
 const urlOk=()=>/^https:\/\/script\.google(usercontent)?\.com\//.test(C.url);
 const connected=()=>!inClaude()&&urlOk()&&C.key.length>=8;
 async function api(action,extra){
   const r=await fetch(C.url,{method:'POST',body:JSON.stringify(Object.assign({key:C.key,action},extra||{}))});
-  let j;try{j=await r.json()}catch(e){throw new Error('Google did not answer. Check the link and that it is deployed for Anyone')}
-  if(!j.ok)throw new Error(j.error||'Google said no');return j;
+  let j;try{j=await r.json()}catch(e){throw new Error('Google did not answer. Check the link ends in /exec and access is set to Anyone')}
+  if(!j.ok){if(/key/i.test(j.error||'')&&C.ok){C.ok=false;saveC();renderOwnerStatus()}throw new Error(j.error||'Google said no')}
+  if(!C.ok){C.ok=true;saveC()}return j;
 }
 function addTagName(t){t=(t||'').trim().slice(0,24);if(t&&!S.tags.some(g=>g.toLowerCase()===t.toLowerCase()))S.tags=[t].concat(S.tags).slice(0,30);return t}
 const tagCol=t=>{const P=['#d4374a','#e07b12','#b8860b','#23914f','#2f6fdb','#7c4ddb','#0e8789','#c23b8f'];let x=0;for(const c of t)x=(x*31+c.charCodeAt(0))>>>0;return P[x%P.length]};
@@ -852,6 +853,7 @@ function renderOwnerStatus(){
   const box=$('#ownStatus');
   if(inClaude()){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>The owner page and Google backup work in the GitHub version of this app, not inside Claude.</span></div>';return}
   if(!connected()){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>Not connected to Google yet. Points are saved here until you connect.</span><button class="btn sm" data-a="setup">Connect</button></div>';return}
+  if(!C.ok){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>Link and key saved but not checked. Open Menu and tap Test.</span><button class="btn sm" data-a="setup">Test</button></div>';return}
   box.innerHTML='<div class="stat ok"><i class="dotc"></i><span>Connected to Google'+(C.lastAt?' · backed up '+esc(fmtD(C.lastAt))+' '+hm(C.lastAt):'')+'</span><button class="btn sm" data-a="olink">Copy owner link</button></div>';
 }
 function renderOwner(){
@@ -936,14 +938,14 @@ async function backupNow(manual){
   catch(e){if(manual)toast('Backup failed: '+e.message)}
   bkBusy=false;renderOwnerStatus();renderConn();
 }
-function backupIfDue(){if(connected()&&(C.lastDay!==today()||((S.changedAt||0)>C.lastAt&&Date.now()-C.lastAt>2*36e5)))backupNow(false)}
+function backupIfDue(){if(connected()&&C.ok&&(C.lastDay!==today()||((S.changedAt||0)>C.lastAt&&Date.now()-C.lastAt>2*36e5)))backupNow(false)}
 function renderConn(){
   $('#cUrl').value=C.url;$('#cKey').value=C.key;
-  $('#connNote').textContent=inClaude()?'This only works in the GitHub version of the app.':!connected()?'Paste the Google web app link and write key from the setup steps.':'Connected. '+(C.lastAt?'Last backup '+fmtD(C.lastAt)+' '+hm(C.lastAt)+'.':'No backup yet.')+' It backs up by itself every day you open the app.';
+  $('#connNote').textContent=inClaude()?'This only works in the GitHub version of the app.':!connected()?'Paste the Google web app link and write key from the setup steps.':!C.ok?'Saved but not checked yet. Tap Test.':'Connected. '+(C.lastAt?'Last backup '+fmtD(C.lastAt)+' '+hm(C.lastAt)+'.':'No backup yet.')+' It backs up by itself every day you open the app.';
 }
-$('#cUrl').addEventListener('change',e=>{C.url=e.target.value.trim();saveC();renderConn();renderOwnerStatus()});
-$('#cKey').addEventListener('change',e=>{C.key=e.target.value.trim();saveC();renderConn();renderOwnerStatus()});
-$('#cTest').onclick=async()=>{C.url=$('#cUrl').value.trim();C.key=$('#cKey').value.trim();saveC();renderConn();if(!connected())return toast(inClaude()?'Works in the GitHub version only':'Check the link and the key');try{const j=await api('ping');toast('Connected to Google: '+(j.venue||'OK'));backupIfDue()}catch(e){toast('Not connected: '+e.message)}renderOwnerStatus()};
+$('#cUrl').addEventListener('change',e=>{C.url=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
+$('#cKey').addEventListener('change',e=>{C.key=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
+$('#cTest').onclick=async()=>{const u=$('#cUrl').value.trim(),k=$('#cKey').value.trim();if(u!==C.url||k!==C.key)C.ok=false;C.url=u;C.key=k;saveC();renderConn();if(!connected())return toast(inClaude()?'Works in the GitHub version only':'Check the link and the key');try{const j=await api('ping');toast('Connected to Google: '+(j.venue||'OK'));backupIfDue()}catch(e){toast('Not connected: '+e.message)}renderOwnerStatus()};
 $('#cBackup').onclick=()=>backupNow(true);
 $('#cOwner').onclick=copyOwnerLink;
 

@@ -30,6 +30,15 @@ A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits
 - **Skip** drops a card into the Skipped section at the bottom. From there: Back to today (or Back to list), or Archive.
 - The **Archive** button (box icon, top right) opens everything archived. Restore it, send it to Today, or delete it for good.
 
+## Owner tab
+
+- Build a daily briefing for the owner: add points with a tag (Plumbing, Kayana, Waste management, anything), paste points from another AI as `Tag | point`, or use **Send to owner** when editing a Briefings card.
+- **Publish to owner** sends the points to a private owner page hosted by Google. The owner can filter by month, date (dropdown or calendar) and tag, and search.
+- The owner never sees the rest of the app.
+- Sent points can be edited (republished) or removed from the owner page.
+- The app also backs itself up to Google Drive every day you open it.
+- Setup: [apps-script/SETUP.md](apps-script/SETUP.md).
+
 ## Gestures (To do and Briefings)
 
 - Tap a card to edit text, colour, tag, length or deadline.

@@ -114,10 +114,10 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .drow .ic.ok{color:var(--ok)}
 .pastebox,select,.in{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font-size:16px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs>div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.tab{min-height:64px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:6px;font:700 18px 'Barlow Condensed',sans-serif;color:var(--mute)}
+.tabs>div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tab{min-height:64px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:5px;font:700 17px 'Barlow Condensed',sans-serif;color:var(--mute);padding:0 2px}
 .tab svg{width:22px;height:22px;flex:none}
-.tab b{font:600 13px Barlow,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:0 7px}
+.tab b{font:600 13px Barlow,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:0 6px}
 .tab[aria-current=page]{color:var(--act);box-shadow:inset 0 3px 0 var(--act)}
 @media(max-width:440px){.tab svg{display:none}}
 .sheet{position:fixed;inset:0;background:#0008;z-index:10;display:grid;align-items:end}
@@ -152,6 +152,21 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .arow{border-bottom:1px solid var(--line);padding:10px 0}
 .arow p{margin:0;font-weight:600;overflow-wrap:anywhere}
 .arow small{display:block;color:var(--mute);font-size:14px;margin:2px 0 8px}
+.btn.wide{width:100%;min-height:54px;font-size:18px;margin:14px 0 4px}
+.stat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:14px 0 0;font-weight:600}
+.stat .dotc{width:12px;height:12px;border-radius:50%;background:var(--mute);flex:none}
+.stat.ok .dotc{background:var(--ok)}.stat.off .dotc{background:var(--soon)}
+.stat span{flex:1}
+.addrow{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:8px;margin:10px 0}
+@media(max-width:440px){.addrow{grid-template-columns:minmax(0,1fr) auto}.addrow .tagin{grid-column:1/-1}}
+.opd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px 8px 12px;margin:0 0 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
+.opd .tagin{max-width:220px;min-height:38px;font-weight:700}
+.opd .txt{grid-column:1/-1}
+.osr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.osr .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.osr .h small{color:var(--mute);font-variant-numeric:tabular-nums}
+.osr p{margin:6px 0 8px;overflow-wrap:anywhere}
+.tg2{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:99px;background:var(--rail);color:#fff;font-weight:700;font-size:14px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:#10201b;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px);box-shadow:0 12px 30px -10px #000c}
 .toast button{min-height:40px;border:0;background:#ffffff26;color:#fff;border-radius:8px;padding:0 14px;font-weight:700}
 </style>
@@ -188,6 +203,20 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <details class="done" id="todoDone"><summary id="todoDoneSum">Done today</summary><div id="todoDoneList"></div></details>
   </section>
 
+  <section id="owner" hidden>
+    <div id="ownStatus"></div>
+    <div class="bar"><h2>Owner briefing</h2><span class="sp"></span><input class="in" type="date" id="ownDate" aria-label="Briefing date" style="width:auto"></div>
+    <p class="hint">Only these points go to the owner's page, with their tag and date. Nothing else from your app is shared.</p>
+    <div id="ownDrafts"></div>
+    <div class="addrow"><input class="in tagin" id="ownTag" list="tagList" placeholder="Tag" aria-label="Tag" autocomplete="off"><input class="in" id="ownText" placeholder="Add a point" aria-label="Point" autocomplete="off"><button class="btn pri" id="ownAdd">Add</button></div>
+    <details class="box" id="ownPasteBox"><summary>Paste points from another AI</summary>
+      <textarea class="pastebox" id="ownPaste" rows="6" placeholder="One point per line. Put the tag first, then a bar, e.g.&#10;Plumbing | Engineer cleared the downstairs drain&#10;Kayana | Kiosk orders now go to the right vendor"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="ownPasteGo">Add points</button><span class="note">Lines without a tag get the tag typed above, or General</span></div>
+    </details>
+    <button class="btn go wide" id="ownPublish">Publish to owner</button>
+    <div id="ownSent"></div>
+  </section>
+
   <section id="briefings" hidden>
     <div class="bar"><h2>Briefings</h2><small id="briefCount"></small><span class="sp"></span><button class="btn sm" id="sortBtn" aria-label="Sort by deadline">Sort</button><button class="btn sm" id="copyBrief">Copy</button></div>
     <p class="hint">Tap to edit · swipe right = done · swipe left = delete · hold to move</p>
@@ -196,11 +225,13 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <details class="done" id="briefDone"><summary id="briefDoneSum">Done</summary><div id="briefDoneList"></div><div class="row" style="margin-top:10px"><button class="btn sm danger" id="clrBriefDone">Clear all done</button></div></details>
   </section>
 </main>
+<datalist id="tagList"></datalist>
 
 <nav class="tabs" aria-label="Panels"><div>
   <button class="tab" data-v="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Record <b id="tbRec">0</b></button>
   <button class="tab" data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>To do <b id="tbTodo">0</b></button>
   <button class="tab" data-v="briefings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg>Briefings <b id="tbBrief">0</b></button>
+  <button class="tab" data-v="owner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1 1 0 0 1 1-1h10l4 4v13H4z"/><path d="M8 12h8M8 16h5"/></svg>Owner <b id="tbOwn">0</b></button>
 </div></nav>
 
 <div class="sheet" id="ed" hidden><div role="dialog" aria-modal="true" aria-labelledby="edH">
@@ -211,7 +242,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input class="in" id="edTagIn" placeholder="New tag, e.g. Vendors" aria-label="New tag" autocomplete="off"><button class="btn" id="edTagAdd">Add</button></div></div>
   <div class="fld" id="edLenBox"><span class="lbl">Length</span><div class="seg" id="edLen"></div></div>
   <div class="fld" id="edDlBox"><span class="lbl">Deadline</span><div class="row" style="flex-wrap:nowrap"><input class="in" type="date" id="edDl" aria-label="Deadline"><button class="btn" id="edDlClr">Clear</button></div></div>
-  <div class="row"><button class="btn" id="edDone">Mark done</button><button class="btn" id="edToTodo">Today: move to To do</button><span class="sp"></span><button class="btn danger" id="edDel">Delete</button></div>
+  <div class="row"><button class="btn" id="edDone">Mark done</button><button class="btn" id="edToTodo">Today: move to To do</button><button class="btn" id="edOwner">Send to owner</button><span class="sp"></span><button class="btn danger" id="edDel">Delete</button></div>
 </div></div>
 
 <div class="sheet" id="arch" hidden><div role="dialog" aria-modal="true" aria-labelledby="aH">
@@ -224,6 +255,14 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
   <div class="shh"><h2 id="mH">Menu</h2><button class="btn pri" id="mClose">Done</button></div>
   <div class="fld"><span class="lbl">Share</span><div class="row"><button class="btn" id="mCopyB">Copy briefings</button><button class="btn" id="mCopyT">Copy to do plan</button><a class="btn" id="mWa" href="#" target="_blank" rel="noopener">Briefings on WhatsApp</a></div></div>
   <div class="fld"><label class="lbl" for="lang">Speech language</label><select id="lang"><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="mr-IN">Marathi</option></select></div>
+  <div class="fld" id="connBox"><span class="lbl">Owner page and Google Drive backup</span>
+    <p class="note" id="connNote" style="margin-bottom:8px"></p>
+    <input class="in" id="cUrl" placeholder="Google web app link (script.google.com/...)" aria-label="Google web app link" autocomplete="off">
+    <input class="in" id="cKey" placeholder="Write key" aria-label="Write key" autocomplete="off" style="margin-top:8px">
+    <div class="row" style="margin-top:8px"><button class="btn" id="cTest">Test</button><button class="btn" id="cBackup">Back up now</button><button class="btn" id="cOwner">Copy owner link</button></div>
+    <input class="in" id="cLink" readonly hidden style="margin-top:8px" aria-label="Owner link">
+    <div class="row" style="margin-top:8px"><a class="btn sm" href="https://github.com/captabs1988/personal-assistant/blob/main/apps-script/SETUP.md" target="_blank" rel="noopener">Setup steps</a></div>
+  </div>
   <div class="fld"><span class="lbl">Backup</span>
     <div class="row"><button class="btn" id="bkCopy">Copy backup</button></div>
     <textarea class="pastebox" id="bkIn" rows="3" placeholder="Paste a backup here to restore it" aria-label="Paste backup" style="margin-top:10px"></textarea>
@@ -258,7 +297,7 @@ const colStyle=c=>COLS[c]?'--tc:'+COLS[c][0]+';--tci:'+COLS[c][1]:'';
 
 /* ---------- storage ---------- */
 const KEY='pa.v3',MAX=100;
-const fresh=()=>({entries:[],brief:[],todo:[],tags:[],archive:[],run:{on:false,cur:0,beeped:''},day:'',lang:'en-GB'});
+const fresh=()=>({entries:[],brief:[],todo:[],tags:[],archive:[],ownDrafts:[],ownSent:[],run:{on:false,cur:0,beeped:''},day:'',lang:'en-GB',changedAt:0});
 const isOpen=t=>!t.done&&!t.skipped;
 function fromV2(o){
   const s=fresh();
@@ -280,7 +319,7 @@ try{
   S=load(a?JSON.parse(a):b?JSON.parse(b):c?JSON.parse(c):null);
 }catch(e){canSave=false;S=fresh()}
 let sT;
-function save(){clearTimeout(sT);sT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false}},150)}
+function save(){S.changedAt=Date.now();clearTimeout(sT);sT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false}},150)}
 
 /* ---------- small helpers ---------- */
 let toT,toFn=null;
@@ -332,7 +371,7 @@ let view='record';
 function renderRec(){
   const E=S.entries;
   $('#recCount').textContent=E.length+'/'+MAX;
-  $('#tbRec').textContent=E.filter(e=>!e.sent).length;
+  badge('#tbRec',E.filter(e=>!e.sent).length);
   $('#clrSent').hidden=!E.some(e=>e.sent);
   let h='',last='';
   for(const e of E){
@@ -347,7 +386,7 @@ function renderRec(){
 function renderTodo(){
   const {out,end,open}=schedule(),done=S.todo.filter(t=>t.done).sort((a,b)=>a.doneAt-b.doneAt);
   const total=open.reduce((s,t)=>s+t.mins,0);
-  $('#tbTodo').textContent=open.length;
+  badge('#tbTodo',open.length);
   $('#todoBar').innerHTML='<h2>To do</h2><small>'+(open.length?open.length+' · '+dur(total)+' · ends ~'+hm(end):'empty')+'</small><span class="sp"></span>'+
     (open.length?(S.run.on?'<button class="btn" data-a="stop">Stop</button>':'<button class="btn go" data-a="start">Start</button>'):'');
   $('#todoList').innerHTML=open.length?open.map((t,i)=>{
@@ -368,7 +407,7 @@ function renderTodo(){
 }
 function renderBrief(){
   const open=S.brief.filter(isOpen),done=S.brief.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt);
-  $('#briefCount').textContent=open.length+' open';$('#tbBrief').textContent=open.length;
+  $('#briefCount').textContent=open.length+' open';badge('#tbBrief',open.length);
   $('#sortBtn').hidden=open.filter(t=>t.deadline).length<2;$('#copyBrief').hidden=!open.length;
   $('#briefList').innerHTML=open.length?open.map((t,i)=>{
     const d=dlInfo(t.deadline);
@@ -381,7 +420,8 @@ function renderBrief(){
   $('#briefDone').hidden=!done.length;$('#briefDoneSum').textContent='Done ('+done.length+')';
   $('#briefDoneList').innerHTML=done.map(t=>'<div class="drow" data-id="'+esc(t.id)+'"><button class="ic ok" data-a="undo" aria-label="Not done, put it back">'+ICOK+'</button><p>'+esc(t.text)+'</p><small>'+esc(fmtD(t.doneAt))+'</small><button class="ic" data-a="del" aria-label="Delete for good">'+ICX+'</button></div>').join('');
 }
-function renderAll(){renderRec();renderTodo();renderBrief();$('#dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}
+function badge(s,n){const b=$(s);b.textContent=n;b.hidden=!n}
+function renderAll(){renderRec();renderTodo();renderBrief();renderOwner();$('#dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}
 
 /* ---------- record panel ---------- */
 function addEntry(text){S.entries.unshift({id:uid(),text,at:Date.now(),sent:''});if(S.entries.length>MAX)S.entries.length=MAX;save();renderRec()}
@@ -775,9 +815,140 @@ $('#edDlClr').onclick=()=>{const t=edItem();t.deadline='';$('#edDl').value='';sa
 $('#edDone').onclick=()=>{const k=ed.kind,t=edItem();closeEd();if(k==='todo')doneTodo(t);else doneBrief(t)};
 $('#edDel').onclick=()=>{const k=ed.kind,t=edItem();closeEd();if(k==='todo')delTodo(t);else delBrief(t)};
 $('#edToTodo').onclick=()=>{const t=edItem();closeEd();moveToTodo(t)};
+$('#edOwner').onclick=()=>{const t=edItem();closeEd();S.ownDrafts.push({id:uid(),tag:t.tag||'General',text:t.text});save();renderOwner();toast('Added to the owner draft','View',()=>go('owner'))};
+
+/* ---------- owner briefing + Google connection ---------- */
+const CKEY='pa.conn';let C={url:'',key:'',lastDay:'',lastAt:0};
+try{const r=localStorage.getItem(CKEY);if(r)C=Object.assign(C,JSON.parse(r))}catch(e){}
+const saveC=()=>{try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}};
+const urlOk=()=>/^https:\/\/script\.google(usercontent)?\.com\//.test(C.url);
+const connected=()=>!inClaude()&&urlOk()&&C.key.length>=8;
+async function api(action,extra){
+  const r=await fetch(C.url,{method:'POST',body:JSON.stringify(Object.assign({key:C.key,action},extra||{}))});
+  let j;try{j=await r.json()}catch(e){throw new Error('Google did not answer. Check the link and that it is deployed for Anyone')}
+  if(!j.ok)throw new Error(j.error||'Google said no');return j;
+}
+function addTagName(t){t=(t||'').trim().slice(0,24);if(t&&!S.tags.some(g=>g.toLowerCase()===t.toLowerCase()))S.tags=[t].concat(S.tags).slice(0,30);return t}
+const tagCol=t=>{const P=['#d4374a','#e07b12','#b8860b','#23914f','#2f6fdb','#7c4ddb','#0e8789','#c23b8f'];let x=0;for(const c of t)x=(x*31+c.charCodeAt(0))>>>0;return P[x%P.length]};
+function parseOwner(txt,def){
+  const out=[];let first=true;
+  for(const raw of txt.replace(/\r/g,'').split('\n')){
+    let l=raw.trim();if(!l||/^[\s|:\-+=_]+$/.test(l))continue;
+    l=l.replace(BULLET,'').replace(/[*_~`]+/g,'').trim();
+    let tag='',text=l,m;
+    if(l.includes('\t')||l.split('|').length>2){
+      const c=l.replace(/^\||\|$/g,'').split(/\t|\|/).map(x=>x.trim()).filter(Boolean);
+      if(first&&c.some(x=>/^(tag|tags|category|area|issue|topic|point|points|update|note|notes)$/i.test(x))){first=false;continue}
+      if(c.length>=2){tag=c[0];text=c.slice(1).join(' · ')}else text=c[0]||'';
+    }else if((m=l.match(/^([^|]{1,30}?)\s*\|\s*(.+)$/))){tag=m[1];text=m[2]}
+    else if((m=l.match(/^\[([^\]]{1,30})\]\s*(.+)$/))){tag=m[1];text=m[2]}
+    else if((m=l.match(/^#([\w-]{1,30})\s+(.+)$/))){tag=m[1].replace(/[-_]/g,' ');text=m[2]}
+    first=false;text=text.trim();
+    if(text)out.push({id:uid(),tag:(tag.trim()||def||'General'),text});
+  }
+  return out;
+}
+function renderOwnerStatus(){
+  const box=$('#ownStatus');
+  if(inClaude()){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>The owner page and Google backup work in the GitHub version of this app, not inside Claude.</span></div>';return}
+  if(!connected()){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>Not connected to Google yet. Points are saved here until you connect.</span><button class="btn sm" data-a="setup">Connect</button></div>';return}
+  box.innerHTML='<div class="stat ok"><i class="dotc"></i><span>Connected to Google'+(C.lastAt?' · backed up '+esc(fmtD(C.lastAt))+' '+hm(C.lastAt):'')+'</span><button class="btn sm" data-a="olink">Copy owner link</button></div>';
+}
+function renderOwner(){
+  $('#tagList').innerHTML=S.tags.map(t=>'<option value="'+esc(t)+'"></option>').join('');
+  if(!$('#ownDate').value)$('#ownDate').value=today();
+  badge('#tbOwn',S.ownDrafts.length);
+  renderOwnerStatus();
+  $('#ownDrafts').innerHTML=S.ownDrafts.length?S.ownDrafts.map(p=>'<div class="opd" data-id="'+esc(p.id)+'"><input class="in tagin" data-f="tag" list="tagList" value="'+esc(p.tag)+'" aria-label="Tag" autocomplete="off"><button class="ic" data-a="del" aria-label="Remove point">'+ICX+'</button><textarea class="txt" data-f="text" rows="1" aria-label="Point">'+esc(p.text)+'</textarea></div>').join(''):'<p class="empty">No points yet for this briefing. Add one below, paste from another AI, or use "Send to owner" when editing a Briefings card.</p>';
+  document.querySelectorAll('#ownDrafts .txt').forEach(grow);
+  const b=$('#ownPublish');b.hidden=!S.ownDrafts.length;b.textContent='Publish '+S.ownDrafts.length+(S.ownDrafts.length===1?' point':' points')+' to owner';
+  const sent=S.ownSent.slice().sort((a,b)=>a.date===b.date?(a.time<b.time?1:-1):(a.date<b.date?1:-1)).slice(0,80);
+  let h='',last='';
+  for(const p of sent){
+    if(p.date!==last){h+='<p class="day">'+(p.date===today()?'Today':esc(fmtD(parseYmd(p.date).getTime())))+'</p>';last=p.date}
+    h+='<div class="osr" data-id="'+esc(p.id)+'"><div class="h"><span class="tg2" style="background:'+tagCol(p.tag)+'">'+esc(p.tag)+'</span><small>'+esc(p.time||'')+'</small></div><p>'+esc(p.text)+'</p><div class="row"><button class="btn sm" data-a="edit">Edit</button><button class="btn sm danger" data-a="remove">Remove from owner page</button></div></div>';
+  }
+  $('#ownSent').innerHTML=sent.length?'<div class="skh"><h3>Sent to owner</h3></div>'+h:'';
+}
+function addOwnerPoint(){
+  const text=$('#ownText').value.trim();if(!text)return toast('Type a point first');
+  const tag=addTagName($('#ownTag').value)||'General';
+  S.ownDrafts.push({id:uid(),tag,text});$('#ownText').value='';save();renderOwner();$('#ownText').focus();
+}
+$('#ownAdd').onclick=addOwnerPoint;
+$('#ownText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOwnerPoint()}});
+$('#ownPasteGo').onclick=()=>{
+  const pts=parseOwner($('#ownPaste').value,$('#ownTag').value.trim());
+  if(!pts.length)return toast('Paste some points first');
+  pts.forEach(p=>{p.tag=addTagName(p.tag)||'General'});
+  S.ownDrafts=S.ownDrafts.concat(pts);$('#ownPaste').value='';$('#ownPasteBox').open=false;save();renderOwner();
+  toast(pts.length+(pts.length===1?' point':' points')+' added. Check the tags, then publish');
+};
+$('#ownDrafts').addEventListener('input',e=>{
+  const r=e.target.closest('.opd'),p=r&&S.ownDrafts.find(x=>x.id===r.dataset.id);if(!p)return;
+  if(e.target.dataset.f==='text'){p.text=e.target.value;grow(e.target)}
+  if(e.target.dataset.f==='tag')p.tag=e.target.value;
+  save();
+});
+$('#ownDrafts').addEventListener('change',e=>{if(e.target.dataset.f==='tag'){addTagName(e.target.value);save()}});
+$('#ownDrafts').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a=del]');if(!b)return;const r=b.closest('.opd'),i=S.ownDrafts.findIndex(x=>x.id===r.dataset.id);if(i<0)return;
+  const p=S.ownDrafts.splice(i,1)[0];save();renderOwner();toast('Point removed','Undo',()=>{S.ownDrafts.splice(i,0,p);save();renderOwner()});
+});
+$('#ownPublish').onclick=async()=>{
+  const pts=S.ownDrafts.filter(p=>p.text.trim());if(!pts.length)return toast('Add a point first');
+  if(!connected())return inClaude()?toast('Publishing works in the GitHub version'):(openMenu(),toast('Connect Google first'));
+  const b=$('#ownPublish');b.disabled=true;b.textContent='Publishing...';
+  const now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes()),date=$('#ownDate').value||today();
+  const payload=pts.map(p=>({id:p.id,date:p.date||date,time:p.time||time,tag:(p.tag||'General').trim()||'General',text:p.text.trim()}));
+  try{
+    await api('publish',{points:payload});
+    const ids=new Set(payload.map(x=>x.id));
+    S.ownSent=payload.concat(S.ownSent.filter(x=>!ids.has(x.id))).slice(0,600);
+    S.ownDrafts=S.ownDrafts.filter(p=>!ids.has(p.id));payload.forEach(p=>addTagName(p.tag));
+    save();toast(payload.length+(payload.length===1?' point':' points')+' published to the owner page');
+  }catch(e){toast('Could not publish: '+e.message)}
+  b.disabled=false;renderOwner();
+};
+$('#ownSent').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('.osr'),p=r&&S.ownSent.find(x=>x.id===r.dataset.id);if(!p)return;
+  if(b.dataset.a==='edit'){S.ownSent=S.ownSent.filter(x=>x!==p);S.ownDrafts.push(p);save();renderOwner();scrollTo(0,0);toast('Moved back to the draft. Edit it, then publish again');return}
+  if(b.dataset.a==='remove'){
+    if(!connected())return toast('Connect Google first');
+    b.disabled=true;
+    try{await api('delete',{ids:[p.id]});S.ownSent=S.ownSent.filter(x=>x!==p);save();renderOwner();toast('Removed from the owner page')}
+    catch(err){b.disabled=false;toast('Could not remove: '+err.message)}
+  }
+});
+async function copyOwnerLink(){
+  if(!connected())return toast('Connect Google first');
+  try{const j=await api('ownerlink');const f=$('#cLink');f.value=j.url;f.hidden=false;copyText(j.url,'Owner link copied. Send it to the owner')}
+  catch(e){toast('Could not get the link: '+e.message)}
+}
+$('#ownStatus').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='setup')openMenu();if(b.dataset.a==='olink'){openMenu();copyOwnerLink()}});
+
+/* daily backup to Google Drive: once a day, and again after changes (at most every 2 hours) */
+let bkBusy=false;
+async function backupNow(manual){
+  if(!connected()){if(manual)toast('Connect Google first');return}
+  if(bkBusy)return;bkBusy=true;
+  try{await api('backup',{date:today(),data:S});C.lastDay=today();C.lastAt=Date.now();saveC();if(manual)toast('Backed up to Google Drive')}
+  catch(e){if(manual)toast('Backup failed: '+e.message)}
+  bkBusy=false;renderOwnerStatus();renderConn();
+}
+function backupIfDue(){if(connected()&&(C.lastDay!==today()||((S.changedAt||0)>C.lastAt&&Date.now()-C.lastAt>2*36e5)))backupNow(false)}
+function renderConn(){
+  $('#cUrl').value=C.url;$('#cKey').value=C.key;
+  $('#connNote').textContent=inClaude()?'This only works in the GitHub version of the app.':!connected()?'Paste the Google web app link and write key from the setup steps.':'Connected. '+(C.lastAt?'Last backup '+fmtD(C.lastAt)+' '+hm(C.lastAt)+'.':'No backup yet.')+' It backs up by itself every day you open the app.';
+}
+$('#cUrl').addEventListener('change',e=>{C.url=e.target.value.trim();saveC();renderConn();renderOwnerStatus()});
+$('#cKey').addEventListener('change',e=>{C.key=e.target.value.trim();saveC();renderConn();renderOwnerStatus()});
+$('#cTest').onclick=async()=>{C.url=$('#cUrl').value.trim();C.key=$('#cKey').value.trim();saveC();renderConn();if(!connected())return toast(inClaude()?'Works in the GitHub version only':'Check the link and the key');try{const j=await api('ping');toast('Connected to Google: '+(j.venue||'OK'));backupIfDue()}catch(e){toast('Not connected: '+e.message)}renderOwnerStatus()};
+$('#cBackup').onclick=()=>backupNow(true);
+$('#cOwner').onclick=copyOwnerLink;
 
 /* ---------- panels ---------- */
-const VIEWS=['record','todo','briefings'];
+const VIEWS=['record','todo','briefings','owner'];
 function go(v){
   if(!VIEWS.includes(v))v='record';view=v;
   VIEWS.forEach(x=>{$('#'+x).hidden=x!==v});
@@ -789,7 +960,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view)go(v)});
 
 /* ---------- menu ---------- */
-function openMenu(){
+function openMenu(){renderConn();$('#cLink').hidden=true;
   $('#lang').value=S.lang;$('#bkIn').value='';$('#mWa').href='https://wa.me/?text='+encodeURIComponent(briefText());
   $('#saveNote').textContent=canSave?'Everything is saved in this browser on this device only. Copy a backup now and then.':'Saving is switched off in this view, so it is lost when you close it. Use the GitHub version.';
   $('#sheet').hidden=false;
@@ -811,15 +982,15 @@ $('#wipe').onclick=e=>{
 };
 
 /* ---------- start ---------- */
-rollDay();renderAll();go(location.hash.slice(1));
+rollDay();renderAll();go(location.hash.slice(1));setTimeout(backupIfDue,4000);
 if(S.run.on)keepAwake(true);
 setInterval(()=>{
   if(rollDay()){if(!busy())renderAll();return}
   tickRun(false);
   const m=Math.floor(Date.now()/6e4);
-  if(m!==lastMin){lastMin=m;if(!busy()&&$('#ed').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('input,textarea')))renderTodo()}
+  if(m!==lastMin){lastMin=m;backupIfDue();if(!busy()&&$('#ed').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('input,textarea')))renderTodo()}
 },1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;rollDay();if(!busy())renderAll();if(S.run.on){wl=null;keepAwake(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;backupIfDue();rollDay();if(!busy())renderAll();if(S.run.on){wl=null;keepAwake(true)}});
 }
 </script>
 </body>

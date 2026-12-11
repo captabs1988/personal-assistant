@@ -167,6 +167,21 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .osr .h small{color:var(--mute);font-variant-numeric:tabular-nums}
 .osr p{margin:6px 0 8px;overflow-wrap:anywhere}
 .tg2{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:99px;background:var(--rail);color:#fff;font-weight:700;font-size:14px}
+.acts.a5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.acts.a5 .ab{font-size:14px}
+@media(max-width:400px){.acts.a5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ab.vp{color:#9a6b00;border-color:#d9a514}
+.dp{min-height:34px;padding:0 11px;border-radius:99px;border:1.5px dashed var(--line);background:var(--card);font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap}
+.dp[aria-pressed=true]{border-style:solid;border-color:#5b63c9;background:#5b63c9;color:#fff}
+.vrow{background:color-mix(in srgb,#e8b409 10%,var(--card));border:1.5px solid #d9a514;border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.vrow p{margin:0 0 8px;font-weight:600;overflow-wrap:anywhere}
+.vrow .row .btn{flex:1 1 0}
+.skh.v h3{color:#9a6b00}
+.dli{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:start;border-bottom:1px solid var(--line);padding:8px 0}
+.dli p{margin:0;font-weight:600;overflow-wrap:anywhere}
+.dli small{grid-column:1;color:var(--mute);font-size:14px}
+.dli .ic{grid-row:1/span 2;grid-column:2}
+.io{margin:22px 0 4px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:#10201b;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px);box-shadow:0 12px 30px -10px #000c}
 .toast button{min-height:40px;border:0;background:#ffffff26;color:#fff;border-radius:8px;padding:0 14px;font-weight:700}
 </style>
@@ -201,6 +216,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div id="todoList"></div>
     <div id="todoSkip"></div>
     <details class="done" id="todoDone"><summary id="todoDoneSum">Done today</summary><div id="todoDoneList"></div></details>
+    <div class="row io"><button class="btn sm" data-io="down">Download backup file</button><button class="btn sm" data-io="up">Upload backup file</button></div>
   </section>
 
   <section id="owner" hidden>
@@ -218,7 +234,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
   </section>
 
   <section id="briefings" hidden>
-    <div class="bar"><h2>Briefings</h2><small id="briefCount"></small><span class="sp"></span><button class="btn sm" id="sortBtn" aria-label="Sort by deadline">Sort</button><button class="btn sm" id="copyBrief">Copy</button></div>
+    <div class="bar"><h2>Briefings</h2><small id="briefCount"></small><span class="sp"></span><button class="btn sm" id="sortBtn" aria-label="Sort by deadline">Sort</button><button class="btn sm" id="dailyB">Daily</button><button class="btn sm" id="copyBrief">Copy</button></div>
     <p class="hint">Tap to edit · swipe right = done · swipe left = delete · hold to move</p>
     <div id="briefList"></div>
     <div id="briefSkip"></div>
@@ -245,6 +261,14 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
   <div class="row"><button class="btn" id="edDone">Mark done</button><button class="btn" id="edToTodo">Today: move to To do</button><button class="btn" id="edOwner">Send to owner</button><span class="sp"></span><button class="btn danger" id="edDel">Delete</button></div>
 </div></div>
 
+<div class="sheet" id="dly" hidden><div role="dialog" aria-modal="true" aria-labelledby="dH">
+  <div class="shh"><h2 id="dH">Daily container</h2><button class="btn pri" id="dClose">Done</button></div>
+  <div class="row" style="flex-wrap:nowrap"><select class="in" id="dDay" aria-label="Day" style="width:auto;flex:1"></select><button class="btn sm" id="dAddDone">Add finished to dos</button></div>
+  <p class="note" style="margin:10px 0">Tap "+ Daily" on any To do or Briefings card to drop it in here. Then copy it into ChatGPT or Claude to write your daily briefing. Paste the answer into the Owner tab to publish it.</p>
+  <div id="dList"></div>
+  <div class="row" style="margin-top:14px"><button class="btn go" id="dCopyAI">Copy with briefing prompt</button><button class="btn" id="dCopy">Copy notes only</button><button class="btn danger" id="dClear">Clear this day</button></div>
+</div></div>
+
 <div class="sheet" id="arch" hidden><div role="dialog" aria-modal="true" aria-labelledby="aH">
   <div class="shh"><h2 id="aH">Archive</h2><button class="btn pri" id="archClose">Done</button></div>
   <div id="archList"></div>
@@ -264,7 +288,8 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div class="row" style="margin-top:8px"><a class="btn sm" href="https://github.com/captabs1988/personal-assistant/blob/main/apps-script/SETUP.md" target="_blank" rel="noopener">Setup steps</a></div>
   </div>
   <div class="fld"><span class="lbl">Backup</span>
-    <div class="row"><button class="btn" id="bkCopy">Copy backup</button></div>
+    <div class="row"><button class="btn" data-io="down">Download backup file</button><button class="btn" data-io="up">Upload backup file</button><button class="btn" id="bkCopy">Copy backup</button></div>
+    <input type="file" id="fileIn" accept=".json,application/json,text/plain" hidden>
     <textarea class="pastebox" id="bkIn" rows="3" placeholder="Paste a backup here to restore it" aria-label="Paste backup" style="margin-top:10px"></textarea>
     <div class="row" style="margin-top:8px"><button class="btn" id="bkRestore">Restore from paste</button></div>
   </div>
@@ -297,8 +322,8 @@ const colStyle=c=>COLS[c]?'--tc:'+COLS[c][0]+';--tci:'+COLS[c][1]:'';
 
 /* ---------- storage ---------- */
 const KEY='pa.v3',MAX=100;
-const fresh=()=>({entries:[],brief:[],todo:[],tags:[],archive:[],ownDrafts:[],ownSent:[],run:{on:false,cur:0,beeped:''},day:'',lang:'en-GB',changedAt:0});
-const isOpen=t=>!t.done&&!t.skipped;
+const fresh=()=>({entries:[],brief:[],todo:[],tags:[],archive:[],ownDrafts:[],ownSent:[],days:{},run:{on:false,cur:0,beeped:''},day:'',lang:'en-GB',changedAt:0});
+const isOpen=t=>!t.done&&!t.skipped&&!t.vip;
 function fromV2(o){
   const s=fresh();
   s.entries=(o.entries||[]).slice(0,MAX).map(e=>({id:e.id||uid(),text:String(e.text||''),at:e.at||Date.now(),sent:e.pushed?'b':''}));
@@ -387,17 +412,17 @@ function renderTodo(){
   const {out,end,open}=schedule(),done=S.todo.filter(t=>t.done).sort((a,b)=>a.doneAt-b.doneAt);
   const total=open.reduce((s,t)=>s+t.mins,0);
   badge('#tbTodo',open.length);
-  $('#todoBar').innerHTML='<h2>To do</h2><small>'+(open.length?open.length+' · '+dur(total)+' · ends ~'+hm(end):'empty')+'</small><span class="sp"></span>'+
+  $('#todoBar').innerHTML='<h2>To do</h2><small>'+(open.length?open.length+' · '+dur(total)+' · ends ~'+hm(end):'empty')+'</small><span class="sp"></span><button class="btn sm" data-a="daily">Daily'+dayCount()+'</button>'+
     (open.length?(S.run.on?'<button class="btn" data-a="stop">Stop</button>':'<button class="btn go" data-a="start">Start</button>'):'');
   $('#todoList').innerHTML=open.length?open.map((t,i)=>{
     const s=out[t.id],cur=S.run.on&&i===0;
     return '<div class="cw'+(cur?' fixed':'')+'" data-id="'+esc(t.id)+'"><article class="card'+(t.color?' hc':'')+(cur?' cur':'')+(s.state==='over'?' over':'')+(s.state==='plan'?' plan':'')+'" style="'+colStyle(t.color)+'">'+
       '<div class="tcol"><b>'+hm(s.start)+'</b><small>'+hm(s.end)+'</small></div>'+
-      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta">'+(t.pri?'<span class="pp">Priority</span>':'')+'<button class="len" data-a="len" aria-label="Length, tap to change">'+t.mins+' min</button>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+(t.carried?'<span class="cr">From '+esc(t.carried)+'</span>':'')+'</div>'+
+      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta">'+(t.pri?'<span class="pp">Priority</span>':'')+'<button class="len" data-a="len" aria-label="Length, tap to change">'+t.mins+' min</button>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+(t.carried?'<span class="cr">From '+esc(t.carried)+'</span>':'')+dayBtn('todo',t)+'</div>'+
       (cur?'<div class="prog"><i id="pbar"></i></div><span class="left" id="left"></span>':'')+'</div>'+
       (cur?'<span></span>':'<button class="hd" aria-label="Drag to move">'+ICHD+'</button>')+
-      (cur?'<div class="acts a3"><button class="ab" data-a="skip">Skip</button><button class="ab" data-a="plus">+10 min</button><button class="ab ok" data-a="done">Done</button></div>'
-          :'<div class="acts a3"><button class="ab" data-a="skip">Skip</button><button class="ab ok" data-a="done">Done</button><button class="ab pr" data-a="pri" aria-pressed="'+!!t.pri+'">Priority</button></div>')+'</article></div>';
+      (cur?'<div class="acts"><button class="ab" data-a="skip">Skip</button><button class="ab vp" data-a="vip">VIP later</button><button class="ab" data-a="plus">+10 min</button><button class="ab ok" data-a="done">Done</button></div>'
+          :'<div class="acts"><button class="ab" data-a="skip">Skip</button><button class="ab ok" data-a="done">Done</button><button class="ab pr" data-a="pri" aria-pressed="'+!!t.pri+'">Priority</button><button class="ab vp" data-a="vip">VIP later</button></div>')+'</article></div>';
   }).join(''):'<p class="empty">Nothing to do yet. Paste a list above, or push a recording with "Both".</p>';
   $('#todoDone').hidden=!done.length;$('#todoDoneSum').textContent='Done today ('+done.length+')';
   $('#todoDoneList').innerHTML=done.map(t=>'<div class="drow" data-id="'+esc(t.id)+'"><button class="ic ok" data-a="undo" aria-label="Not done, put it back">'+ICOK+'</button><p>'+esc(t.text)+'</p><small>'+(t.startedAt?hm(t.startedAt)+' to ':'')+hm(t.doneAt)+'</small><button class="ic" data-a="del" aria-label="Delete for good">'+ICX+'</button></div>').join('');
@@ -408,13 +433,13 @@ function renderTodo(){
 function renderBrief(){
   const open=S.brief.filter(isOpen),done=S.brief.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt);
   $('#briefCount').textContent=open.length+' open';badge('#tbBrief',open.length);
-  $('#sortBtn').hidden=open.filter(t=>t.deadline).length<2;$('#copyBrief').hidden=!open.length;
+  $('#sortBtn').hidden=open.filter(t=>t.deadline).length<2;$('#dailyB').textContent='Daily'+dayCount();$('#copyBrief').hidden=!open.length;
   $('#briefList').innerHTML=open.length?open.map((t,i)=>{
     const d=dlInfo(t.deadline);
     return '<div class="cw" data-id="'+esc(t.id)+'"><article class="card'+(t.color?' hc':'')+'" style="'+colStyle(t.color)+'"><span class="num" style="--st:'+(d.st||'var(--ink)')+'">'+(i+1)+'</span>'+
-      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta">'+(t.pri?'<span class="pp">Priority</span>':'')+'<span class="rec">'+esc(fmtD(t.rec))+' '+hm(t.rec)+'</span><label class="dl '+d.cls+'"><span>'+esc(d.txt)+'</span><input type="date" data-a="dl" value="'+esc(t.deadline)+'" aria-label="Deadline"></label>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+'</div></div>'+
+      '<div><p class="tx">'+esc(t.text)+'</p><div class="meta">'+(t.pri?'<span class="pp">Priority</span>':'')+'<span class="rec">'+esc(fmtD(t.rec))+' '+hm(t.rec)+'</span><label class="dl '+d.cls+'"><span>'+esc(d.txt)+'</span><input type="date" data-a="dl" value="'+esc(t.deadline)+'" aria-label="Deadline"></label>'+(t.tag?'<span class="tg">'+esc(t.tag)+'</span>':'')+dayBtn('brief',t)+'</div></div>'+
       '<button class="hd" aria-label="Drag to move">'+ICHD+'</button>'+
-      '<div class="acts"><button class="ab" data-a="skip">Skip</button><button class="ab ok" data-a="done">Done</button><button class="ab" data-a="today">Today</button><button class="ab pr" data-a="pri" aria-pressed="'+!!t.pri+'">Priority</button></div></article></div>';
+      '<div class="acts a5"><button class="ab" data-a="skip">Skip</button><button class="ab ok" data-a="done">Done</button><button class="ab" data-a="today">Today</button><button class="ab pr" data-a="pri" aria-pressed="'+!!t.pri+'">Priority</button><button class="ab vp" data-a="vip">VIP later</button></div></article></div>';
   }).join(''):'<p class="empty">Nothing in Briefings. On Record, tap "Briefings" on the recordings you want to keep.</p>';
   renderSkip('brief');
   $('#briefDone').hidden=!done.length;$('#briefDoneSum').textContent='Done ('+done.length+')';
@@ -577,6 +602,7 @@ $('#todoBar').addEventListener('click',e=>{
   const a=e.target.closest('[data-a]');if(!a)return;
   if(a.dataset.a==='start'){unlockAudio();S.run={on:true,cur:Date.now(),beeped:''};keepAwake(true);save();renderTodo();toast('Started. First task is on the clock')}
   if(a.dataset.a==='stop'){S.run.on=false;keepAwake(false);save();renderTodo();toast('Stopped')}
+  if(a.dataset.a==='daily')openDaily();
 });
 $('#todoList').addEventListener('click',e=>{
   const a=e.target.closest('[data-a]');if(!a)return;e.stopPropagation();
@@ -586,6 +612,8 @@ $('#todoList').addEventListener('click',e=>{
   if(a.dataset.a==='done')doneTodo(t);
   if(a.dataset.a==='skip')skipItem('todo',t);
   if(a.dataset.a==='pri')togglePri('todo',t);
+  if(a.dataset.a==='vip')vipItem('todo',t);
+  if(a.dataset.a==='day')toggleDay('todo',t);
 },true);
 function doneRows(listSel,arr,render){
   $(listSel).addEventListener('click',e=>{
@@ -602,11 +630,22 @@ const listOf=k=>k==='todo'?S.todo:S.brief;
 const setList=(k,a)=>{if(k==='todo')S.todo=a;else S.brief=a};
 const rerender=k=>{if(k==='todo')renderTodo();else renderBrief()};
 function renderSkip(k){
-  const sk=listOf(k).filter(t=>t.skipped&&!t.done),box=$(k==='todo'?'#todoSkip':'#briefSkip');
-  box.innerHTML=sk.length?'<div class="skh"><h3>Skipped ('+sk.length+')</h3><span class="sp"></span><button class="btn sm" data-a="openarch">Open archive</button></div>'+
+  const sk=listOf(k).filter(t=>t.skipped&&!t.done&&!t.vip),vp=listOf(k).filter(t=>t.vip&&!t.done),box=$(k==='todo'?'#todoSkip':'#briefSkip');
+  box.innerHTML=(vp.length?'<div class="skh v"><h3>VIP, postponed ('+vp.length+')</h3></div>'+
+    vp.map(t=>'<div class="vrow" data-id="'+esc(t.id)+'"><p>'+esc(t.text)+'</p><div class="row">'+
+      (k==='todo'?'<button class="btn sm pri" data-a="back">Back to today</button>':'<button class="btn sm" data-a="back">Back to list</button><button class="btn sm pri" data-a="today">Today</button>')+
+      '<button class="btn sm" data-a="vdone">Done</button></div></div>').join(''):'')+(sk.length?'<div class="skh"><h3>Skipped ('+sk.length+')</h3><span class="sp"></span><button class="btn sm" data-a="openarch">Open archive</button></div>'+
     sk.map(t=>'<div class="srow" data-id="'+esc(t.id)+'"><p>'+esc(t.text)+'</p><div class="row">'+
       (k==='todo'?'<button class="btn sm pri" data-a="back">Back to today</button>':'<button class="btn sm" data-a="back">Back to list</button><button class="btn sm pri" data-a="today">Today</button>')+
-      '<button class="btn sm" data-a="arch">Archive</button></div></div>').join(''):'';
+      '<button class="btn sm" data-a="arch">Archive</button></div></div>').join(''):'');
+}
+function vipItem(k,t){
+  const list=listOf(k),i=list.indexOf(t),prevRun=Object.assign({},S.run),prevPri=t.pri;
+  const wasCur=k==='todo'&&S.run.on&&S.todo.find(isOpen)===t;
+  t.vip=true;t.pri=false;list.splice(i,1);list.push(t);
+  if(wasCur){S.run.cur=Date.now();S.run.beeped='';if(!S.todo.some(isOpen)){S.run.on=false;keepAwake(false)}}
+  save();rerender(k);
+  toast('VIP, postponed. Parked below the list','Undo',()=>{t.vip=false;t.pri=prevPri;const l=listOf(k);l.splice(l.indexOf(t),1);l.splice(i,0,t);S.run=prevRun;save();rerender(k)});
 }
 function skipItem(k,t){
   const list=listOf(k),i=list.indexOf(t),prevRun=Object.assign({},S.run),prevPri=t.pri;
@@ -624,7 +663,7 @@ function togglePri(k,t){
 }
 function moveToTodo(t){
   const i=S.brief.indexOf(t);if(i<0)return;S.brief.splice(i,1);
-  const n=newTodo(t.text,20);n.color=t.color;n.tag=t.tag;n.pri=t.pri;
+  const n=newTodo(t.text,20);n.color=t.color;n.tag=t.tag;n.pri=t.pri;t.vip=false;
   if(t.pri)S.todo=toTop(S.todo,n,S.run.on);else S.todo.push(n);
   save();renderBrief();renderTodo();
   toast('Moved to To do for today','Undo',()=>{S.todo=S.todo.filter(x=>x!==n);S.brief.splice(i,0,t);save();renderBrief();renderTodo()});
@@ -646,8 +685,8 @@ $('#arch').addEventListener('click',e=>{
   if(e.target===e.currentTarget)return closeArch();
   const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('.arow'),a=r&&S.archive.find(x=>x.id===r.dataset.id);if(!a)return;
   const i=S.archive.indexOf(a);S.archive.splice(i,1);const t=a.item;
-  if(b.dataset.a==='restore'){t.skipped=false;t.done=false;listOf(a.kind).push(t);toast('Restored to '+(a.kind==='todo'?'To do':'Briefings'))}
-  if(b.dataset.a==='today'){t.skipped=false;t.done=false;S.brief.push(t);save();moveToTodo(t)}
+  if(b.dataset.a==='restore'){t.skipped=false;t.vip=false;t.done=false;listOf(a.kind).push(t);toast('Restored to '+(a.kind==='todo'?'To do':'Briefings'))}
+  if(b.dataset.a==='today'){t.skipped=false;t.vip=false;t.done=false;S.brief.push(t);save();moveToTodo(t)}
   if(b.dataset.a==='del')toast('Deleted for good','Undo',()=>{S.archive.splice(i,0,a);save();renderArch()});
   save();renderArch();renderTodo();renderBrief();
 });
@@ -661,21 +700,99 @@ $('#archClear').onclick=e=>{
   $(k==='todo'?'#todoSkip':'#briefSkip').addEventListener('click',e=>{
     const b=e.target.closest('[data-a]');if(!b)return;
     if(b.dataset.a==='openarch')return openArch();
-    const r=b.closest('.srow'),t=r&&listOf(k).find(x=>x.id===r.dataset.id);if(!t)return;
-    if(b.dataset.a==='back')unskip(k,t);
-    if(b.dataset.a==='today'){t.skipped=false;moveToTodo(t)}
+    const r=b.closest('.srow,.vrow'),t=r&&listOf(k).find(x=>x.id===r.dataset.id);if(!t)return;
+    if(b.dataset.a==='back'){t.vip=false;unskip(k,t)}
+    if(b.dataset.a==='today'){t.skipped=false;t.vip=false;moveToTodo(t)}
+    if(b.dataset.a==='vdone'){t.vip=false;if(k==='todo')doneTodo(t);else doneBrief(t)}
     if(b.dataset.a==='arch')archiveItem(k,t);
   });
 });
 $('#briefList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
-  const act=b.dataset.a;if(!['skip','done','today','pri'].includes(act))return;e.stopPropagation();
+  const act=b.dataset.a;if(!['skip','done','today','pri','vip','day'].includes(act))return;e.stopPropagation();
   const cw=b.closest('.cw'),t=cw&&S.brief.find(x=>x.id===cw.dataset.id);if(!t)return;
   if(act==='skip')skipItem('brief',t);
   if(act==='done')doneBrief(t);
   if(act==='today')moveToTodo(t);
   if(act==='pri')togglePri('brief',t);
+  if(act==='vip')vipItem('brief',t);
+  if(act==='day')toggleDay('brief',t);
 },true);
+
+/* ---------- daily container: collect the day, copy it into ChatGPT or Claude ---------- */
+const dayList=d=>S.days[d]||(S.days[d]=[]);
+const dayCount=()=>{const n=(S.days[today()]||[]).length;return n?' '+n:''};
+const inDay=(k,id)=>(S.days[today()]||[]).some(x=>x.src===k&&x.ref===id);
+const dayBtn=(k,t)=>{const on=inDay(k,t.id);return '<button class="dp" data-a="day" aria-pressed="'+on+'">'+(on?'In daily':'+ Daily')+'</button>'};
+function pruneDays(){const ks=Object.keys(S.days).filter(d=>S.days[d]&&S.days[d].length||d===today()).sort();Object.keys(S.days).forEach(d=>{if(!ks.includes(d))delete S.days[d]});while(ks.length>40)delete S.days[ks.shift()]}
+function toggleDay(k,t){
+  const L=dayList(today()),i=L.findIndex(x=>x.src===k&&x.ref===t.id);
+  if(i>=0){L.splice(i,1);toast('Taken out of the daily container')}
+  else{L.push({id:uid(),src:k,ref:t.id,text:t.text,tag:t.tag||'',at:Date.now()});toast('Added to the daily container','Open',openDaily)}
+  pruneDays();save();rerender(k);if(k==='todo')renderBrief();else renderTodo();
+}
+function dayStatus(x){
+  const t=listOf(x.src).find(y=>y.id===x.ref);
+  if(!t)return {text:x.text,tag:x.tag,st:x.src==='todo'?'to do':'briefing'};
+  return {text:t.text,tag:t.tag||x.tag,st:t.done?'done':t.vip?'VIP, postponed':t.skipped?'skipped':x.src==='todo'?'to do, not done yet':'open'};
+}
+let dSel='';
+function renderDaily(){
+  const days=Object.keys(S.days).filter(d=>(S.days[d]||[]).length);if(!days.includes(today()))days.push(today());days.sort().reverse();
+  if(!dSel||!days.includes(dSel))dSel=today();
+  $('#dDay').innerHTML=days.map(d=>'<option value="'+d+'"'+(d===dSel?' selected':'')+'>'+(d===today()?'Today, ':'')+esc(fmtD(parseYmd(d).getTime()))+' ('+(S.days[d]||[]).length+')</option>').join('');
+  const L=S.days[dSel]||[];
+  $('#dList').innerHTML=L.length?L.map(x=>{const s=dayStatus(x);return '<div class="dli" data-id="'+esc(x.id)+'"><p>'+(s.tag?'<span class="tg2" style="background:'+tagCol(s.tag)+';margin-right:6px">'+esc(s.tag)+'</span>':'')+esc(s.text)+'</p><button class="ic" data-a="rm" aria-label="Take out">'+ICX+'</button><small>'+(x.src==='todo'?'To do':'Briefings')+' · '+esc(s.st)+'</small></div>'}).join(''):'<p class="empty">Empty. Tap "+ Daily" on cards in To do or Briefings, or tap "Add finished to dos".</p>';
+  $('#dAddDone').hidden=dSel!==today();
+}
+function openDaily(){pruneDays();renderDaily();$('#dly').hidden=false}
+const closeDaily=()=>{$('#dly').hidden=true;renderTodo();renderBrief()};
+function dayNotes(d){
+  return (S.days[d]||[]).map(x=>{const s=dayStatus(x);return '- '+(s.tag?'['+s.tag+'] ':'')+s.text.replace(/\s+/g,' ').trim()+' ('+s.st+')'}).join('\n');
+}
+function dayPrompt(d){
+  return 'Write my daily briefing for the owner of '+(S.ownVenue||'Terminal Kingston')+' from my notes below.\n'+
+  'Rules:\n1. One point per line, written as: Tag | point\n2. Use the tag in square brackets when there is one. Otherwise pick a short tag such as Plumbing, Kayana, Waste management, Staffing, Licensing, Cleaning, Vendors, Maintenance, Customers or Money.\n'+
+  '3. Short factual updates for the owner: what happened, what was done, what is next. 25 words or fewer each.\n4. Say clearly what is done and what is still open or postponed.\n5. No title, greeting, headings, emojis, bold or numbering. Most important first.\n6. Put the whole list in one plain text code block.\n\n'+
+  'Date: '+fmtD(parseYmd(d).getTime())+'\nNotes:\n'+dayNotes(d);
+}
+$('#dailyB').onclick=openDaily;$('#dClose').onclick=closeDaily;
+$('#dly').addEventListener('click',e=>{
+  if(e.target===e.currentTarget)return closeDaily();
+  const b=e.target.closest('[data-a=rm]');if(!b)return;const r=b.closest('.dli'),L=S.days[dSel]||[],i=L.findIndex(x=>x.id===r.dataset.id);if(i<0)return;
+  const x=L.splice(i,1)[0];save();renderDaily();toast('Taken out','Undo',()=>{L.splice(i,0,x);save();renderDaily()});
+});
+$('#dDay').onchange=e=>{dSel=e.target.value;renderDaily()};
+$('#dAddDone').onclick=()=>{
+  const L=dayList(today()),st=dayStart();let n=0;
+  S.todo.filter(t=>t.done&&t.doneAt>=st).forEach(t=>{if(!L.some(x=>x.src==='todo'&&x.ref===t.id)){L.push({id:uid(),src:'todo',ref:t.id,text:t.text,tag:t.tag||'',at:Date.now()});n++}});
+  save();renderDaily();toast(n?n+' finished to dos added':'No new finished to dos today');
+};
+$('#dCopyAI').onclick=()=>{if(!(S.days[dSel]||[]).length)return toast('The container is empty');copyText(dayPrompt(dSel),'Copied. Paste it into ChatGPT or Claude')};
+$('#dCopy').onclick=()=>{if(!(S.days[dSel]||[]).length)return toast('The container is empty');copyText(dayNotes(dSel),'Notes copied')};
+let dClrT;
+$('#dClear').onclick=e=>{
+  const b=e.currentTarget;
+  if(b.dataset.arm){const old=(S.days[dSel]||[]).slice();S.days[dSel]=[];save();renderDaily();b.dataset.arm='';b.textContent='Clear this day';toast('Day cleared','Undo',()=>{S.days[dSel]=old;save();renderDaily()});return}
+  b.dataset.arm='1';b.textContent='Tap again to clear';clearTimeout(dClrT);dClrT=setTimeout(()=>{b.dataset.arm='';b.textContent='Clear this day'},4000);
+};
+
+/* ---------- backup file: download everything, upload it back after data loss ---------- */
+function downloadBackup(){
+  if(inClaude())return toast('Downloads work in the GitHub version. Use Copy backup here');
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='personal-assistant-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup file saved to your downloads')}
+  catch(e){toast('Download was blocked. Use Copy backup')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-io]');if(!b)return;if(b.dataset.io==='down')downloadBackup();else $('#fileIn').click()});
+$('#fileIn').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const v=JSON.parse(await f.text());
+    if(!v||typeof v!=='object'||!(Array.isArray(v.todo)||Array.isArray(v.entries)||Array.isArray(v.tasks)))throw 0;
+    const old=S;S=load(v);rollDay();save();renderAll();if(!$('#sheet').hidden)closeMenu();
+    toast('Backup loaded: '+S.todo.filter(t=>!t.done).length+' to dos, '+S.brief.filter(t=>!t.done).length+' briefings','Undo',()=>{S=old;save();renderAll()});
+  }catch(err){toast('That file is not a Personal Assistant backup')}
+});
 
 /* ---------- briefings ---------- */
 function doneBrief(t){t.done=true;t.doneAt=Date.now();save();renderBrief();toast('Done','Undo',()=>{t.done=false;save();renderBrief()})}
@@ -970,7 +1087,7 @@ function openMenu(){renderConn();$('#cLink').hidden=true;
 const closeMenu=()=>{$('#sheet').hidden=true};
 $('#menuBtn').onclick=openMenu;$('#mClose').onclick=closeMenu;
 $('#sheet').addEventListener('click',e=>{if(e.target===e.currentTarget)closeMenu()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#arch').hidden)closeArch();else if(!$('#ed').hidden)closeEd();else if(!$('#sheet').hidden)closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#dly').hidden)closeDaily();else if(!$('#arch').hidden)closeArch();else if(!$('#ed').hidden)closeEd();else if(!$('#sheet').hidden)closeMenu()});
 $('#lang').onchange=e=>{S.lang=e.target.value;save()};
 $('#mCopyB').onclick=()=>copyText(briefText(),'Briefings copied');
 $('#mCopyT').onclick=()=>copyText(planText(),'To do plan copied');

@@ -30,6 +30,24 @@ A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits
 - **Skip** drops a card into the Skipped section at the bottom. From there: Back to today (or Back to list), or Archive.
 - The **Archive** button (box icon, top right) opens everything archived. Restore it, send it to Today, or delete it for good.
 
+## VIP later
+
+- **VIP later** on any To do or Briefings card parks an important task you cannot do yet in a gold "VIP, postponed" section below the list.
+- From there: Back to today (or Back to list), Today, or Done. VIP tasks are never archived by accident.
+
+## Daily container
+
+- Tap **+ Daily** on any To do or Briefings card to drop it into today's container. **Daily** in the To do and Briefings bars opens it.
+- **Add finished to dos** pulls in everything you ticked off today.
+- **Copy with briefing prompt** copies a ready prompt plus your notes, with each one marked done, open or postponed. Paste it into ChatGPT or Claude, then paste the answer into the Owner tab to publish it.
+- Past days are kept (last 40) and can be picked from the dropdown.
+
+## Backup file
+
+- **Download backup file** saves everything (To do, Briefings, recordings, archive, daily containers) as one `.json` file.
+- **Upload backup file** loads it back after data loss or on a new phone. Undo is offered straight after.
+- Found at the bottom of To do and in Menu > Backup. Google Drive backups use the same format, so they can be uploaded too.
+
 ## Owner tab
 
 - Build a daily briefing for the owner: add points with a tag (Plumbing, Kayana, Waste management, anything), paste points from another AI as `Tag | point`, or use **Send to owner** when editing a Briefings card.

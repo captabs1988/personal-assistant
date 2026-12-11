@@ -283,7 +283,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
   <div class="fld"><label class="lbl" for="lang">Speech language</label><select id="lang"><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="mr-IN">Marathi</option></select></div>
   <div class="fld" id="connBox"><span class="lbl">Owner page and Google Drive backup</span>
     <p class="note" id="connNote" style="margin-bottom:8px"></p>
-    <input class="in" id="cUrl" placeholder="Google web app link (script.google.com/...)" aria-label="Google web app link" autocomplete="off">
+    <input class="in" id="cUrl" placeholder="Google web app link, or paste your device link" aria-label="Google web app link" autocomplete="off">
     <input class="in" id="cKey" placeholder="Write key" aria-label="Write key" autocomplete="off" style="margin-top:8px">
     <div class="row" style="margin-top:8px"><button class="btn" id="cTest">Test</button><button class="btn" id="cBackup">Back up now</button><button class="btn" id="cOwner">Copy owner link</button></div>
     <input class="in" id="cLink" readonly hidden style="margin-top:8px" aria-label="Owner link">
@@ -1147,7 +1147,11 @@ function renderConn(){
   $('#cUrl').value=C.url;$('#cKey').value=C.key;
   $('#connNote').textContent=inClaude()?'This only works in the GitHub version of the app.':!connected()?'Paste the Google web app link and write key from the setup steps.':!C.ok?'Saved but not checked yet. Tap Test.':'Connected. AI wording '+(C.ai?'on':'off')+'. '+(C.lastAt?'Last backup '+fmtD(C.lastAt)+' '+hm(C.lastAt)+'.':'No backup yet.')+' It backs up by itself every day you open the app.';
 }
-$('#cUrl').addEventListener('change',e=>{C.url=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
+$('#cUrl').addEventListener('change',e=>{
+  const v=e.target.value.trim(),m=v.match(/#connect=([^\s]+)/);
+  if(m){try{const o=JSON.parse(atob(decodeURIComponent(m[1])));if(o&&o.u&&o.k){C.url=o.u;C.key=o.k;C.ok=false;C.sync=true;C.rev=0;C.syncedAt=0;saveC();renderConn();renderSync();renderOwnerStatus();
+    api('ping').then(j=>{C.ai=!!j.ai;saveC();renderConn();toast('This device is connected. Syncing...');startSync()}).catch(err=>toast('Link did not connect: '+err.message));return}}catch(err){}}
+  C.url=v;C.ok=false;saveC();renderConn();renderOwnerStatus()});
 $('#cKey').addEventListener('change',e=>{C.key=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
 $('#cTest').onclick=async()=>{const u=$('#cUrl').value.trim(),k=$('#cKey').value.trim();if(u!==C.url||k!==C.key)C.ok=false;C.url=u;C.key=k;saveC();renderConn();if(!connected())return toast(inClaude()?'Works in the GitHub version only':'Check the link and the key');try{const j=await api('ping');C.ai=!!j.ai;saveC();renderConn();toast('Connected to Google: '+(j.venue||'OK')+(j.ai?'. AI wording is on':'. AI wording is off until you add a key'));backupIfDue();if(C.sync)startSync()}catch(e){toast('Not connected: '+e.message)}renderOwnerStatus()};
 $('#cBackup').onclick=()=>backupNow(true);

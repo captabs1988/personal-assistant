@@ -12,6 +12,11 @@
  *    ANTHROPIC_KEY = your Claude API key   (or OPENAI_KEY = your OpenAI key)
  * 6. Pick "testAI" in the function list and press Run. Allow the new permission. The log shows a tidied example.
  *
+ * Editing on the owner page (optional):
+ * 7. Project Settings > Script Properties > Add property: EDIT_PIN = a PIN only you know (6 digits or more is best).
+ *    An Edit button then shows on the owner page. With the PIN you can edit, delete and add updates and make new tags.
+ *    5 wrong PINs lock editing for 15 minutes.
+ *
  * Updating this code later: paste, Save, then Deploy > Manage deployments > pencil > Version: New version > Deploy.
  * The owner link only ever shows the owner updates. Never your app, tasks or recordings.
  */
@@ -72,6 +77,8 @@ function doPost(e) {
           prune_();
         });
         return json_({ ok: true });
+      case 'owner_list':
+        return json_({ ok: true, rows: rows_() });
       case 'ownerlink':
         return json_({ ok: true, url: ScriptApp.getService().getUrl() + '?k=' + p.getProperty('OWNER_KEY') });
       case 'sync_rev':
@@ -179,6 +186,7 @@ function doGet(e) {
   const html = OWNER_HTML
     .replace('__DATA__', function () { return data; })
     .replace('__KEY__', function () { return JSON.stringify(k); })
+    .replace('__EDIT__', function () { return p.getProperty('EDIT_PIN') ? 'true' : 'false'; })
     .replace(/__VENUE__/g, function () { return VENUE; });
   return HtmlService.createHtmlOutput(html)
     .setTitle(VENUE + ' updates')
@@ -188,6 +196,48 @@ function doGet(e) {
 /** The owner page calls this every minute to stay live. */
 function ownerData(k) {
   if (!k || k !== PropertiesService.getScriptProperties().getProperty('OWNER_KEY')) throw new Error('This link is not valid');
+  return { rows: rows_(), at: Date.now() };
+}
+
+/* ---------- editing on the owner page, with the PIN ---------- */
+function editOk_(k, pin) {
+  const p = PropertiesService.getScriptProperties();
+  if (!k || k !== p.getProperty('OWNER_KEY')) throw new Error('This link is not valid');
+  const want = String(p.getProperty('EDIT_PIN') || '');
+  if (!want) throw new Error('Editing is switched off');
+  const cache = CacheService.getScriptCache();
+  const fails = +(cache.get('pinFails') || 0);
+  if (fails >= 5) throw new Error('Too many wrong PINs. Try again in 15 minutes');
+  if (String(pin || '') !== want) {
+    cache.put('pinFails', String(fails + 1), 900);
+    throw new Error(fails + 1 >= 5 ? 'Too many wrong PINs. Try again in 15 minutes' : 'Wrong PIN');
+  }
+  cache.remove('pinFails');
+}
+
+/** Checks the PIN before the page switches to edit mode. */
+function ownerPin(k, pin) {
+  editOk_(k, pin);
+  return { ok: true };
+}
+
+/** Saves one update (new or changed) from the owner page. */
+function ownerSave(k, pin, pt) {
+  editOk_(k, pin);
+  pt = pt || {};
+  const text = String(pt.text || '').trim();
+  if (!text) throw new Error('Write the update first');
+  const id = /^[\w-]{1,40}$/.test(String(pt.id || '')) ? String(pt.id) : 'o' + Date.now().toString(36);
+  locked_(function () {
+    upsert_([{ id: id, date: pt.date, time: pt.time, tag: String(pt.tag || '').trim() || 'General', text: text }]);
+  });
+  return { rows: rows_(), at: Date.now() };
+}
+
+/** Deletes one update from the owner page. */
+function ownerRemove(k, pin, id) {
+  editOk_(k, pin);
+  locked_(function () { del_([String(id || '')]); });
   return { rows: rows_(), at: Date.now() };
 }
 
@@ -354,6 +404,30 @@ input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);backg
 .up p{grid-column:2;margin:0;font-size:17px;overflow-wrap:anywhere}
 .empty{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:24px}
 .toggle{display:none}
+.editb{min-height:36px;border-radius:99px;border:1px solid #ffffff55;background:#ffffff1a;color:#fff;font-weight:700;padding:0 16px}
+.editb[aria-pressed=true]{background:#fff;color:var(--rail)}
+.up .eb{grid-column:2;display:flex;gap:8px;margin-top:4px}
+.eb button{min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--soft);font-weight:700;padding:0 14px}
+.eb .del{color:#b42318}
+.eb .del.armed{background:#b42318;color:#fff;border-color:#b42318}
+.addb{width:100%;min-height:46px;margin:0 0 12px;border-radius:12px;border:0;background:var(--rail);color:#fff;font-weight:700;font-size:17px}
+.mask{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.mask.on{display:flex}
+.sheet{background:var(--card);border-radius:16px;padding:16px;width:min(560px,100%);display:grid;gap:10px;max-height:92vh;overflow:auto}
+.sheet h3{font-size:25px}
+.sheet label{display:grid;gap:4px;font-weight:600;color:var(--mute);font-size:14px}
+.sheet input,.sheet textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:16px Barlow,sans-serif}
+.sheet textarea{min-height:130px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acts{display:flex;gap:8px;justify-content:flex-end}
+.acts button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700;padding:0 18px}
+.acts .go{background:var(--rail);color:#fff;border-color:var(--rail)}
+.err{color:#b42318;font-weight:600;margin:0}
+.err:empty{display:none}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchips button{min-height:34px;border-radius:99px;border:1.5px solid var(--c);background:var(--card);font-weight:600;font-size:14px;padding:0 12px}
+.tchips button[aria-pressed=true]{background:var(--c);color:#fff}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#0f1f1a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;display:none;max-width:90vw}
 @media(max-width:820px){
   .wrap{grid-template-columns:minmax(0,1fr)}
   .side{position:static;display:none}
@@ -362,7 +436,7 @@ input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);backg
   .up{grid-template-columns:48px minmax(0,1fr)}
 }
 </style></head><body>
-<header class="top"><div><div><h1>__VENUE__ updates</h1><p>From the site manager</p></div><span class="live" id="live"><i></i><span id="liveT">Live</span></span></div></header>
+<header class="top"><div><div><h1>__VENUE__ updates</h1><p>From the site manager</p></div><span class="live" id="live"><i></i><span id="liveT">Live</span></span><button class="editb" id="editb" aria-pressed="false" hidden>Edit</button></div></header>
 <div class="tagbar"><div id="tags"></div></div>
 <div class="wrap">
   <div>
@@ -377,9 +451,14 @@ input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);backg
   </div>
   <main><div class="sum"><h2 id="title">All updates</h2><span id="count"></span></div><div id="list"></div></main>
 </div>
+<div class="mask" id="mask">
+  <div class="sheet" id="pinS"><h3>Enter your PIN</h3><input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><div class="acts"><button id="pinNo">Cancel</button><button class="go" id="pinGo">Unlock</button></div></div>
+  <div class="sheet" id="formS"><h3 id="fT">Edit update</h3><div class="two"><label>Date<input type="date" id="fD"></label><label>Time<input type="time" id="fH"></label></div><label>Tag: tap one, or type a new one<input id="fG" autocomplete="off" maxlength="40"></label><div class="tchips" id="fC"></div><label>Update<textarea id="fX"></textarea></label><p class="err" id="fErr"></p><div class="acts"><button id="fNo">Cancel</button><button class="go" id="fGo">Save</button></div></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
 <script>
 (function(){
-var DATA=__DATA__,KEY=__KEY__;
+var DATA=__DATA__,KEY=__KEY__,EDIT=__EDIT__,pin='',editing=false,cur=null;
 var PAL=['#d4374a','#e07b12','#b8860b','#23914f','#2f6fdb','#7c4ddb','#0e8789','#c23b8f'];
 var TIMES=[['all','All day'],['am','Morning'],['pm','Afternoon'],['eve','Evening']];
 var st={date:'',tag:'',time:'all',q:''},view=new Date(),lastVisit=0;
@@ -428,12 +507,13 @@ function render(){
   $('#title').textContent=st.date?dayName(st.date):(st.tag?st.tag:'All updates');
   $('#count').textContent=rows.length+(rows.length===1?' update':' updates')+(st.time!=='all'?' · '+tl:'')+(st.tag&&st.date?' · '+st.tag:'');
   $('#tglT').textContent='Date and time: '+(st.date?shortDay(st.date):'all days')+(st.time!=='all'?', '+tl.toLowerCase():'');
-  if(!rows.length){$('#list').innerHTML='<p class="empty">'+(DATA.length?'Nothing matches. Pick another day, time or tag, or tap Show everything.':'No updates yet. They will appear here as soon as they are posted.')+'</p>';return}
-  var h='',lastM='';
+  var add=editing?'<button class="addb" data-e="add">+ Add an update</button>':'';
+  if(!rows.length){$('#list').innerHTML=add+'<p class="empty">'+(DATA.length?'Nothing matches. Pick another day, time or tag, or tap Show everything.':'No updates yet. They will appear here as soon as they are posted.')+'</p>';return}
+  var h=add,lastM='';
   days.forEach(function(d){
     var m=d.slice(0,7);if(!st.date&&m!==lastM){h+='<p class="mon">'+esc(pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'}))+'</p>';lastM=m}
     h+='<section class="dsec"><h3>'+esc(dayName(d))+'</h3>'+rows.filter(function(x){return x.date===d}).map(function(x){
-      return '<div class="up"><time>'+esc(x.time||'')+'</time><div class="b"><span class="tg" style="--c:'+col(x.tag)+'">'+esc(x.tag)+'</span>'+(lastVisit&&x.at>lastVisit?'<span class="nw">New</span>':'')+'</div><p>'+esc(x.text)+'</p></div>';
+      return '<div class="up" data-id="'+esc(x.id)+'"><time>'+esc(x.time||'')+'</time><div class="b"><span class="tg" style="--c:'+col(x.tag)+'">'+esc(x.tag)+'</span>'+(lastVisit&&x.at>lastVisit?'<span class="nw">New</span>':'')+'</div><p>'+esc(x.text)+'</p>'+(editing?'<div class="eb"><button data-e="edit">Edit</button><button class="del" data-e="del">Delete</button></div>':'')+'</div>';
     }).join('')+'</section>';
   });
   $('#list').innerHTML=h;
@@ -447,6 +527,61 @@ $('#next').onclick=function(){view=new Date(view.getFullYear(),view.getMonth()+1
 $('#q').oninput=function(){st.q=this.value.trim().toLowerCase();render()};
 $('#clear').onclick=function(){st={date:'',tag:'',time:'all',q:''};$('#q').value='';view=new Date();render()};
 $('#tgl').onclick=function(){var s=$('#side');s.classList.toggle('open');this.setAttribute('aria-expanded',s.classList.contains('open'))};
+/* edit mode: PIN checked by the server on every save */
+function hasRun(){return !!(window.google&&google.script&&google.script.run)}
+function msg(e){return String(e&&e.message||e).replace(/^(Exception|Error):\s*/,'')}
+function toast(t){var e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2800)}
+function openS(id){$('#mask').className='mask on';$('#pinS').style.display=id==='pinS'?'grid':'none';$('#formS').style.display=id==='formS'?'grid':'none'}
+function closeS(){$('#mask').className='mask';cur=null}
+function setEdit(on){editing=on;var b=$('#editb');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Done':'Edit';render()}
+function lockAgain(e){if(/PIN/.test(msg(e))){pin='';setEdit(false)}}
+if(EDIT)$('#editb').hidden=false;
+$('#editb').onclick=function(){
+  if(editing)return setEdit(false);
+  if(pin)return setEdit(true);
+  $('#pin').value='';$('#pinErr').textContent='';openS('pinS');setTimeout(function(){$('#pin').focus()},60);
+};
+$('#pinNo').onclick=closeS;
+$('#pin').onkeydown=function(e){if(e.key==='Enter')$('#pinGo').click()};
+$('#pinGo').onclick=function(){
+  var v=$('#pin').value.trim(),b=this;if(!v)return;
+  if(!hasRun()){$('#pinErr').textContent='Editing works on the live owner link only';return}
+  b.disabled=true;
+  google.script.run.withSuccessHandler(function(){b.disabled=false;pin=v;closeS();setEdit(true);toast('Edit mode on')}).withFailureHandler(function(e){b.disabled=false;$('#pinErr').textContent=msg(e)}).ownerPin(KEY,v);
+};
+function chips(){
+  var all={},v=$('#fG').value.trim().toLowerCase();DATA.forEach(function(d){all[d.tag]=1});
+  $('#fC').innerHTML=Object.keys(all).sort().map(function(t){return '<button type="button" data-t="'+esc(t)+'" style="--c:'+col(t)+'" aria-pressed="'+(t.toLowerCase()===v)+'">'+esc(t)+'</button>'}).join('');
+}
+function openForm(x){
+  var t=new Date();
+  cur=x||{id:'',date:st.date||ymd(t),time:pad(t.getHours())+':'+pad(t.getMinutes()),tag:st.tag||'',text:''};
+  $('#fT').textContent=x?'Edit update':'New update';
+  $('#fD').value=cur.date;$('#fH').value=cur.time||'';$('#fG').value=cur.tag||'';$('#fX').value=cur.text||'';$('#fErr').textContent='';
+  chips();openS('formS');
+}
+$('#fC').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;$('#fG').value=b.getAttribute('data-t');chips()};
+$('#fG').oninput=chips;
+$('#fNo').onclick=closeS;
+$('#mask').onclick=function(e){if(e.target===this)closeS()};
+$('#fGo').onclick=function(){
+  var pt={id:cur.id,date:$('#fD').value,time:$('#fH').value,tag:$('#fG').value.trim(),text:$('#fX').value.trim()},b=this;
+  if(!/^\d{4}-\d\d-\d\d$/.test(pt.date)){$('#fErr').textContent='Pick a date';return}
+  if(!pt.tag){$('#fErr').textContent='Tap a tag or type a new one';return}
+  if(!pt.text){$('#fErr').textContent='Write the update first';return}
+  b.disabled=true;b.textContent='Saving...';
+  google.script.run.withSuccessHandler(function(r){b.disabled=false;b.textContent='Save';DATA=r.rows||[];closeS();render();toast('Saved. The owners see it now')})
+    .withFailureHandler(function(e){b.disabled=false;b.textContent='Save';$('#fErr').textContent=msg(e);lockAgain(e)}).ownerSave(KEY,pin,pt);
+};
+$('#list').onclick=function(e){
+  var b=e.target.closest('[data-e]');if(!b||!editing)return;
+  var a=b.getAttribute('data-e');if(a==='add')return openForm(null);
+  var row=b.closest('[data-id]'),id=row&&row.getAttribute('data-id'),x=DATA.filter(function(d){return d.id===id})[0];if(!x)return;
+  if(a==='edit')return openForm(x);
+  if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap again to delete';setTimeout(function(){if(b.isConnected){b.classList.remove('armed');b.textContent='Delete'}},3500);return}
+  b.disabled=true;
+  google.script.run.withSuccessHandler(function(r){DATA=r.rows||[];render();toast('Deleted')}).withFailureHandler(function(err){b.disabled=false;toast(msg(err));lockAgain(err)}).ownerRemove(KEY,pin,id);
+};
 function stamp(ok){var t=new Date();$('#live').className='live'+(ok?'':' off');$('#liveT').textContent=ok?'Live · updated '+pad(t.getHours())+':'+pad(t.getMinutes()):'Reconnecting...'}
 function refresh(){
   if(!(window.google&&google.script&&google.script.run))return;

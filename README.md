@@ -67,6 +67,7 @@ A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits
 - **Publish to owner** sends the points to a private owner page hosted by Google. The owner can filter by month, date (dropdown or calendar) and tag, and search.
 - The owner never sees the rest of the app.
 - Sent points can be edited (republished) or removed from the owner page.
+- With a PIN (`EDIT_PIN` in Script Properties) you can also edit, delete and add updates and make new tags straight on the owner page. See [apps-script/SETUP.md](apps-script/SETUP.md).
 - The app also backs itself up to Google Drive every day you open it.
 - Setup: [apps-script/SETUP.md](apps-script/SETUP.md).
 

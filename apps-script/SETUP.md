@@ -18,6 +18,20 @@
 
 The key stays inside your Google script. It is never in the app or on GitHub.
 
+## Edit updates on the owner page (PIN)
+
+1. Apps Script > Project Settings (cog) > Script Properties > Add property: `EDIT_PIN` = a PIN only you know (6 digits or more). Save.
+2. Deploy > Manage deployments > pencil > Version: New version > Deploy.
+3. Open the owner link. Tap **Edit** at the top right and enter the PIN.
+4. Each update now has **Edit** and **Delete**, and there is **+ Add an update**. In Edit you can change the date, time, tag (tap one or type a new one) and the words.
+5. Tap **Done** when finished. Five wrong PINs lock editing for 15 minutes. Owners without the PIN can only read.
+
+The app's Owner tab picks up these changes the next time you open it.
+
+## A shorter owner link
+
+The Google link cannot be made shorter by Google. Use a free link shortener such as TinyURL with an alias that is hard to guess (not just "terminalkingston"). Anyone with the short link can read the updates, but only you can edit them (PIN).
+
 ## Use it on your phone, iPad and laptop
 
 1. On the device you have been using: **Menu > Owner page and Google Drive backup > tick "Sync this device"**.

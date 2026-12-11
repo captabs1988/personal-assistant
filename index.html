@@ -1254,6 +1254,18 @@ function go(v){
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(location.hash!=='#'+v)try{location.hash=v}catch(_){}
   if(v==='record')document.querySelectorAll('#ents .txt').forEach(grow);
+  if(v==='owner')pullOwnerSent();
+}
+let ownPullAt=0;
+async function pullOwnerSent(){ // the owner page can be edited with the PIN, so take its list as the truth
+  if(!connected()||!C.ok||(typeof inClaude==='function'&&inClaude())||Date.now()-ownPullAt<20000)return;
+  ownPullAt=Date.now();
+  try{
+    const j=await api('owner_list');if(!Array.isArray(j.rows))return;
+    const rows=j.rows.map(r=>({id:String(r.id),date:r.date,time:r.time||'',tag:r.tag,text:r.text}));
+    const sig=a=>a.map(r=>[r.id,r.date,r.time,r.tag,r.text].join('|')).sort().join('\n');
+    if(sig(rows)!==sig(S.ownSent)){S.ownSent=rows.slice(0,600);save();renderOwner()}
+  }catch(e){}
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){go(b.dataset.v);scrollTo(0,0)}});
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view)go(v)});

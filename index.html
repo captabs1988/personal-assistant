@@ -293,6 +293,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
       <p class="note" id="syncNote"></p>
       <div class="row" id="syncChoice" hidden style="margin-top:8px"><button class="btn pri" id="useCloud">Use the Google copy</button><button class="btn" id="useLocal">Use this device's copy</button></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="cDevLink">Copy link for my other devices</button><button class="btn sm" id="cPrev" hidden>Restore the other device's copy</button></div>
+      <div class="row" id="prevLocalBox" hidden style="margin-top:10px"><button class="btn pri" id="cPrevLocal">Bring back this device's data</button><span class="note" id="prevLocalNote"></span></div>
     </div>
   </div>
   <div class="fld"><span class="lbl">Backup</span>
@@ -1151,8 +1152,8 @@ $('#cUrl').addEventListener('change',e=>{
   const v=e.target.value.trim(),m=v.match(/#connect=([^\s]+)/);
   if(m){try{const o=JSON.parse(atob(decodeURIComponent(m[1])));if(o&&o.u&&o.k){C.url=o.u;C.key=o.k;C.ok=false;C.sync=true;C.rev=0;C.syncedAt=0;saveC();renderConn();renderSync();renderOwnerStatus();
     api('ping').then(j=>{C.ai=!!j.ai;saveC();renderConn();toast('This device is connected. Syncing...');startSync()}).catch(err=>toast('Link did not connect: '+err.message));return}}catch(err){}}
-  C.url=v;C.ok=false;saveC();renderConn();renderOwnerStatus()});
-$('#cKey').addEventListener('change',e=>{C.key=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
+  if(v===C.url)return;C.url=v;C.ok=false;saveC();renderConn();renderOwnerStatus()});
+$('#cKey').addEventListener('change',e=>{if(e.target.value.trim()===C.key)return;C.key=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
 $('#cTest').onclick=async()=>{const u=$('#cUrl').value.trim(),k=$('#cKey').value.trim();if(u!==C.url||k!==C.key)C.ok=false;C.url=u;C.key=k;saveC();renderConn();if(!connected())return toast(inClaude()?'Works in the GitHub version only':'Check the link and the key');try{const j=await api('ping');C.ai=!!j.ai;saveC();renderConn();toast('Connected to Google: '+(j.venue||'OK')+(j.ai?'. AI wording is on':'. AI wording is off until you add a key'));backupIfDue();if(C.sync)startSync()}catch(e){toast('Not connected: '+e.message)}renderOwnerStatus()};
 $('#cBackup').onclick=()=>backupNow(true);
 
@@ -1188,7 +1189,8 @@ async function startSync(){
     if(!r.rev){await pushSync(true);return}
     if((C.rev||0)>0){pullSync();return}
     if(isEmpty()){await takeCloud();return}
-    C.choose=true;saveC();renderSync();openMenu();toast('This device and Google both have data. Pick which to keep');
+    let gc='';try{const g=await api('sync_get');if(g.data)gc=countText(g.data)}catch(e){}
+    C.choose=true;C.chooseInfo='Google copy: '+(gc||'unknown')+'. This device: '+countText(S)+'.';saveC();renderSync();openMenu();toast('Check which copy has your data, then pick it');
   }catch(e){setSyncNote('Sync waiting: '+e.message)}
 }
 function renderSync(){
@@ -1196,11 +1198,20 @@ function renderSync(){
   $('#syncChoice').hidden=!C.choose;
   let has=false;try{has=!!localStorage.getItem('pa.prevCloud')}catch(e){}
   $('#cPrev').hidden=!has;
-  $('#syncNote').textContent=inClaude()?'Sync works in the GitHub version.':!C.sync?'Turn this on for each device you use. Then they all show the same lists.':!C.ok?'Connect and tap Test first.':C.choose?'This device and Google both have data. Which one should every device use?':(C.syncMsg||'On. Changes sync within a few seconds.');
+  let pl=null;try{pl=JSON.parse(localStorage.getItem('pa.prevLocal')||'null')}catch(e){}
+  $('#prevLocalBox').hidden=!pl;if(pl)$('#prevLocalNote').textContent=countText(pl);
+  $('#syncNote').textContent=inClaude()?'Sync works in the GitHub version.':!C.sync?'Turn this on for each device you use. Then they all show the same lists.':!C.ok?'Connect and tap Test first.':C.choose?'Both have data. '+(C.chooseInfo||'')+' Pick the one with your data.':(C.syncMsg||'On. Changes sync within a few seconds.');
 }
 $('#cSync').addEventListener('change',e=>{C.sync=e.target.checked;C.choose=false;saveC();renderSync();if(C.sync){if(!C.ok)toast('Tap Test first');startSync()}});
 $('#useCloud').onclick=async()=>{const old=JSON.stringify(S);try{localStorage.setItem('pa.prevLocal',old)}catch(e){}C.choose=false;saveC();try{await takeCloud();toast('Using the Google copy on this device')}catch(e){toast('Could not load: '+e.message)}renderSync()};
 $('#useLocal').onclick=async()=>{C.choose=false;saveC();await pushSync(true);toast('This device is now the copy every device uses');renderSync()};
+function countText(v){const n=a=>(Array.isArray(a)?a.filter(t=>!t.done).length:0);return n(v.todo)+' to dos, '+n(v.brief)+' briefings, '+((v.entries||[]).length)+' recordings'}
+$('#cPrevLocal').onclick=()=>{
+  let v=null;try{v=JSON.parse(localStorage.getItem('pa.prevLocal'))}catch(e){}if(!v)return toast('Nothing saved to bring back');
+  const old=JSON.stringify(S);try{localStorage.setItem('pa.beforeRestore',old)}catch(e){}
+  S=load(v);save();rollDay();renderAll();renderSync();
+  toast('Your data is back: '+countText(S)+'. Syncing it to Google now');
+};
 $('#cPrev').onclick=()=>{let v=null;try{v=JSON.parse(localStorage.getItem('pa.prevCloud'))}catch(e){}if(!v)return;const old=JSON.stringify(S);S=load(v);save();renderAll();try{localStorage.removeItem('pa.prevCloud')}catch(e){}renderSync();toast('Restored the other device\'s copy','Undo',()=>{S=load(JSON.parse(old));save();renderAll()})};
 $('#cDevLink').onclick=()=>{
   if(!connected())return toast('Connect Google first');

@@ -1166,10 +1166,11 @@ function setSyncNote(t){C.syncMsg=t;saveC();const n=$('#syncNote');if(n)n.textCo
 function syncSoon(){try{if(!syncOn()||C.choose)return}catch(e){return}clearTimeout(syncT);syncT=setTimeout(pushSync,3000)}
 async function pushSync(force){
   if(!syncOn())return;if(syncBusy){syncSoon();return}
-  syncBusy=true;const snap=S.changedAt||0;let conflict=false;
-  try{const j=await api('sync_put',{data:S,base:C.rev||0,force:!!force});C.rev=j.rev;C.syncedAt=snap;saveC();setSyncNote('Synced at '+hm(Date.now()))}
-  catch(e){if(e.message==='conflict')conflict=true;else setSyncNote('Sync waiting: '+e.message)}
-  syncBusy=false;if(conflict)resolveConflict();
+  syncBusy=true;const snap=S.changedAt||0;let conflict=false,ok=false;
+  try{const j=await api('sync_put',{data:S,base:C.rev||0,force:!!force});C.rev=j.rev;C.syncedAt=snap;saveC();setSyncNote('Synced at '+hm(Date.now()));ok=true}
+  catch(e){if(e.message==='conflict')conflict=true;else{setSyncNote('Not synced yet ('+e.message+'). Trying again in 20 seconds');clearTimeout(syncT);syncT=setTimeout(()=>pushSync(force),20000)}}
+  syncBusy=false;if(conflict)return resolveConflict();
+  return ok;
 }
 async function takeCloud(){
   const g=await api('sync_get');if(!g.data){C.rev=g.rev;saveC();return}
@@ -1204,7 +1205,7 @@ function renderSync(){
 }
 $('#cSync').addEventListener('change',e=>{C.sync=e.target.checked;C.choose=false;saveC();renderSync();if(C.sync){if(!C.ok)toast('Tap Test first');startSync()}});
 $('#useCloud').onclick=async()=>{const old=JSON.stringify(S);try{localStorage.setItem('pa.prevLocal',old)}catch(e){}C.choose=false;saveC();try{await takeCloud();toast('Using the Google copy on this device')}catch(e){toast('Could not load: '+e.message)}renderSync()};
-$('#useLocal').onclick=async()=>{C.choose=false;saveC();await pushSync(true);toast('This device is now the copy every device uses');renderSync()};
+$('#useLocal').onclick=async()=>{C.choose=false;saveC();const ok=await pushSync(true);toast(ok?'Done. This device is now the copy every device uses':'Could not reach Google just now. It will keep trying by itself');renderSync()};
 function countText(v){const n=a=>(Array.isArray(a)?a.filter(t=>!t.done).length:0);return n(v.todo)+' to dos, '+n(v.brief)+' briefings, '+((v.entries||[]).length)+' recordings'}
 $('#cPrevLocal').onclick=()=>{
   let v=null;try{v=JSON.parse(localStorage.getItem('pa.prevLocal'))}catch(e){}if(!v)return toast('Nothing saved to bring back');

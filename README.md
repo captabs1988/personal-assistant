@@ -48,6 +48,19 @@ A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits
 - **Upload backup file** loads it back after data loss or on a new phone. Undo is offered straight after.
 - Found at the bottom of To do and in Menu > Backup. Google Drive backups use the same format, so they can be uploaded too.
 
+## Live owner updates
+
+- On any recording tap **Owner**. AI (Claude or OpenAI, a few pence a month) turns it into a clear professional update with a tag, and it goes live on the owner page within seconds. Undo is offered straight away.
+- The owner page refreshes itself every minute. Tags across the top; date, day and time of day on the left; new updates marked.
+
+## Phone, iPad and laptop
+
+- Menu > tick **Sync this device**, then **Copy link for my other devices** and open it on the iPad or laptop. All devices show the same lists.
+
+## Task list file
+
+- **Download task list (Excel)** saves every task with its status (Priority, Open, VIP postponed, Skipped, Done, Archived). Edit it in Excel or Google Sheets if you like, then **Upload file** to load it back. Tasks are matched by ID, so nothing is duplicated.
+
 ## Owner tab
 
 - Build a daily briefing for the owner: add points with a tag (Plumbing, Kayana, Waste management, anything), paste points from another AI as `Tag | point`, or use **Send to owner** when editing a Briefings card.

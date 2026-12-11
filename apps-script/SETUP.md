@@ -1,31 +1,42 @@
-# Owner page and Google Drive backup: setup
+# Owner page, AI wording, device sync and Google Drive backup: setup
 
-About 5 minutes, once. You need a Google account. After this:
+## Already set up before? Update in 3 minutes
 
-- The owner gets a private link that shows only the briefings, filtered by date, month and tag.
-- The app backs itself up to a "Personal Assistant Backups" folder in your Google Drive every day you open it.
-- Every night Google also saves a copy of the owner briefings to the same folder.
+1. Open your Apps Script project. Delete all the code, paste the new [Code.gs](Code.gs) and click **Save**.
+2. **Deploy > Manage deployments > pencil (Edit) > Version: New version > Deploy.** The links stay the same.
+3. Add your AI key (below), then run **testAI** once and allow the new permission.
+4. In the app tap **Menu > Test**. It should say "AI wording is on".
 
-## Steps
+## AI wording (Claude or OpenAI)
+
+1. Buy API credit and make a key: Claude at platform.claude.com (Billing, then API keys), or OpenAI at platform.openai.com.
+2. In Apps Script click the **cog (Project Settings) > Script Properties > Add script property**:
+   - Property `ANTHROPIC_KEY`, value: your Claude key (starts `sk-ant-`), or
+   - Property `OPENAI_KEY`, value: your OpenAI key (starts `sk-`).
+3. Click **Save script properties**.
+4. In the editor pick **testAI** and click **Run**. Allow the permission to "connect to an external service". The log shows a tidied example.
+
+The key stays inside your Google script. It is never in the app or on GitHub.
+
+## Use it on your phone, iPad and laptop
+
+1. On the device you have been using: **Menu > Owner page and Google Drive backup > tick "Sync this device"**.
+2. Tap **Copy link for my other devices** and send it to yourself (not to anyone else, it holds your key).
+3. Open that link on the iPad or laptop. It connects and loads your lists by itself.
+4. Changes sync within a few seconds. Use one device at a time. If two change at once, the one you are using wins and the other copy is kept in the menu.
+
+## First time ever
 
 1. Open **sheets.new** on a computer. Name the sheet `PA Owner Briefings`.
-2. Click **Extensions > Apps Script**. Delete everything in the editor.
-3. Open [Code.gs](Code.gs), copy all of it, paste it into the editor and click **Save**.
-4. In the function list at the top pick **setup**, then click **Run**. Allow the permissions it asks for. If you see "Google hasn't verified this app", click **Advanced > Go to project**. It is your own script.
-5. Open **Execution log** and copy the **WRITE KEY**.
-6. Click **Deploy > New deployment**, then the cog, then **Web app**:
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-   - Click **Deploy** and copy the **Web app** link.
-7. In the Personal Assistant app (the GitHub version), open **Menu > Owner page and Google Drive backup**. Paste the link and the write key, then tap **Test**.
-8. Tap **Copy owner link** and send it to the owner.
+2. **Extensions > Apps Script.** Delete everything, paste [Code.gs](Code.gs), click **Save**.
+3. Pick **setup**, click **Run**, allow the permissions ("Advanced > Go to project" if Google warns you). Copy the **WRITE KEY** from the log, or from cog > Script Properties > WRITE_KEY.
+4. **Deploy > New deployment > cog > Web app.** Execute as: **Me**. Who has access: **Anyone** (not "Anyone with Google account"). Deploy and copy the link ending in `/exec`.
+5. In the app: **Menu > Owner page and Google Drive backup.** Paste the link and the key, tap **Test**.
+6. Tap **Copy owner link** and send it to the owner.
 
 ## Good to know
 
-- The owner link opens a page hosted by Google. It never shows your app, tasks or recordings.
-- Google shows a small line at the top saying the page was made by another user. That is normal.
-- The owner refreshes the page to see new points.
-- If the owner link gets shared by mistake, run **newOwnerLink** in Apps Script. The old link stops working and the log shows the new one.
-- If you change Code.gs later, use **Deploy > Manage deployments > Edit > New version**, so the link stays the same.
-- Backups are files named `PA-backup-YYYY-MM-DD.json` and `Owner-briefings-YYYY-MM-DD.json`. The newest 120 are kept.
-- To restore, open a backup file, copy everything, and paste it into **Menu > Backup > Restore from paste**.
+- The owner page shows only the updates. Tags across the top, date, day and time of day on the left (a "Date and time" button on phones). It refreshes itself every minute and marks new updates.
+- The owner never sees your app, tasks, recordings or the Google Sheet.
+- If the owner link is shared by mistake, run **newOwnerLink**. The old link stops working.
+- Backups land in the "Personal Assistant Backups" Drive folder. The newest 120 files are kept. The sync file `PA-sync.json` is kept separately.

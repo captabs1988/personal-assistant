@@ -1,20 +1,26 @@
 /**
- * Personal Assistant: owner briefings page + daily Google Drive backup.
+ * Personal Assistant: live owner updates page, AI wording, device sync and daily Google Drive backup.
  *
- * Setup (once):
+ * First time:
  * 1. Make a new Google Sheet. Extensions > Apps Script. Delete what is there and paste this whole file. Save.
- * 2. Pick "setup" in the function list at the top, press Run, and allow the permissions.
- *    The execution log shows your WRITE KEY.
- * 3. Deploy > New deployment > type: Web app > Execute as: Me > Who has access: Anyone > Deploy.
- *    Copy the Web app link.
- * 4. In the Personal Assistant app: Menu > Owner page and Google Drive backup.
- *    Paste the link and the write key, press Test, then Copy owner link and send it to the owner.
+ * 2. Pick "setup" in the function list, press Run, and allow the permissions. The log shows your WRITE KEY.
+ * 3. Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > Deploy. Copy the link.
+ * 4. In the app: Menu > Owner page and Google Drive backup. Paste the link and the key. Tap Test.
  *
- * The owner link only shows the briefings. It never shows the app, your tasks or your recordings.
+ * AI wording (optional, a few pence a month):
+ * 5. Project Settings (cog) > Script Properties > Add property:
+ *    ANTHROPIC_KEY = your Claude API key   (or OPENAI_KEY = your OpenAI key)
+ * 6. Pick "testAI" in the function list and press Run. Allow the new permission. The log shows a tidied example.
+ *
+ * Updating this code later: paste, Save, then Deploy > Manage deployments > pencil > Version: New version > Deploy.
+ * The owner link only ever shows the owner updates. Never your app, tasks or recordings.
  */
 const VENUE = 'Terminal Kingston';
 const SHEET = 'Briefings';
 const KEEP_FILES = 120;
+const ANTHROPIC_MODEL = 'claude-haiku-5-5';
+const OPENAI_MODEL = 'gpt-5-mini';
+const DEFAULT_TAGS = ['Plumbing', 'Kayana', 'Waste management', 'Staffing', 'Licensing', 'Cleaning', 'Vendors', 'Maintenance', 'Customers', 'Money'];
 
 function setup() {
   const p = PropertiesService.getScriptProperties();
@@ -30,7 +36,13 @@ function setup() {
   Logger.log('Next: Deploy > New deployment > Web app > Execute as Me > Anyone.');
 }
 
-/** Makes a fresh owner key. The old owner link stops working. Run it if the link was shared by mistake. */
+/** Checks the AI key works and allows the script to call it. */
+function testAI() {
+  const pts = polish_('Plumbing. Um so the engineer came in this morning and he cleared the drain downstairs, invoice is coming later, should be about 180 quid', []);
+  Logger.log(pts ? JSON.stringify(pts) : 'No AI key found. Add ANTHROPIC_KEY or OPENAI_KEY in Project Settings > Script Properties.');
+}
+
+/** Makes a fresh owner key. The old owner link stops working. */
 function newOwnerLink() {
   PropertiesService.getScriptProperties().setProperty('OWNER_KEY', key_());
   Logger.log('New owner link: ' + ScriptApp.getService().getUrl() + '?k=' + PropertiesService.getScriptProperties().getProperty('OWNER_KEY'));
@@ -42,46 +54,144 @@ function doPost(e) {
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Bad request' }); }
   const p = PropertiesService.getScriptProperties();
   if (!body || !body.key || body.key !== p.getProperty('WRITE_KEY')) return json_({ ok: false, error: 'Wrong write key' });
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
   try {
     switch (body.action) {
       case 'ping':
-        return json_({ ok: true, venue: VENUE });
+        return json_({ ok: true, venue: VENUE, ai: !!(p.getProperty('ANTHROPIC_KEY') || p.getProperty('OPENAI_KEY')), rev: +(p.getProperty('SYNC_REV') || 0) });
       case 'publish':
-        upsert_(Array.isArray(body.points) ? body.points : []);
+        locked_(function () { upsert_(Array.isArray(body.points) ? body.points : []); });
         return json_({ ok: true });
       case 'delete':
-        del_(Array.isArray(body.ids) ? body.ids : []);
+        locked_(function () { del_(Array.isArray(body.ids) ? body.ids : []); });
         return json_({ ok: true });
+      case 'owner_add':
+        return json_(ownerAdd_(body));
       case 'backup':
-        saveFile_('PA-backup-' + (/^\d{4}-\d\d-\d\d$/.test(body.date) ? body.date : today_()) + '.json', JSON.stringify(body.data || {}));
-        prune_();
+        locked_(function () {
+          saveFile_('PA-backup-' + (/^\d{4}-\d\d-\d\d$/.test(body.date) ? body.date : today_()) + '.json', JSON.stringify(body.data || {}));
+          prune_();
+        });
         return json_({ ok: true });
       case 'ownerlink':
         return json_({ ok: true, url: ScriptApp.getService().getUrl() + '?k=' + p.getProperty('OWNER_KEY') });
+      case 'sync_rev':
+        return json_({ ok: true, rev: +(p.getProperty('SYNC_REV') || 0), at: +(p.getProperty('SYNC_AT') || 0) });
+      case 'sync_get': {
+        const rev = +(p.getProperty('SYNC_REV') || 0);
+        let data = null;
+        if (rev) { try { data = JSON.parse(syncFile_().getBlob().getDataAsString() || 'null'); } catch (err) { data = null; } }
+        return json_({ ok: true, rev: rev, data: data });
+      }
+      case 'sync_put':
+        return json_(locked_(function () {
+          const rev = +(p.getProperty('SYNC_REV') || 0);
+          if (!body.force && +body.base !== rev) return { ok: false, error: 'conflict', rev: rev };
+          syncFile_().setContent(JSON.stringify(body.data || {}));
+          p.setProperty('SYNC_REV', String(rev + 1));
+          p.setProperty('SYNC_AT', String(Date.now()));
+          return { ok: true, rev: rev + 1 };
+        }));
       default:
         return json_({ ok: false, error: 'Unknown action' });
     }
-  } finally {
-    lock.releaseLock();
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
   }
+}
+
+/* ---------- one recording in, tidy owner updates out, live straight away ---------- */
+function ownerAdd_(body) {
+  const note = String(body.note || '').trim().slice(0, 4000);
+  if (!note) return { ok: false, error: 'Empty note' };
+  let pts = null, ai = false, aiError = '';
+  try { pts = polish_(note, Array.isArray(body.tags) ? body.tags : []); ai = !!pts; } catch (err) { aiError = String(err.message || err).slice(0, 160); }
+  if (!pts || !pts.length) pts = [fallback_(note)];
+  const now = new Date();
+  const date = /^\d{4}-\d\d-\d\d$/.test(body.date) ? body.date : today_();
+  const time = /^\d\d:\d\d$/.test(body.time || '') ? body.time : Utilities.formatDate(now, tz_(), 'HH:mm');
+  const base = String(body.id || key_().slice(0, 10)).slice(0, 30);
+  const out = pts.map(function (x, i) { return { id: base + '-' + i, date: date, time: time, tag: x.tag, text: x.text }; });
+  locked_(function () { upsert_(out); });
+  return { ok: true, ai: ai, aiError: aiError, points: out };
+}
+
+function polish_(note, tags) {
+  const p = PropertiesService.getScriptProperties();
+  const ak = p.getProperty('ANTHROPIC_KEY'), ok = p.getProperty('OPENAI_KEY');
+  if (!ak && !ok) return null;
+  const seen = {};
+  const list = tags.concat(DEFAULT_TAGS).filter(function (t) { t = String(t || '').trim(); if (!t || seen[t.toLowerCase()]) return false; seen[t.toLowerCase()] = 1; return true; }).slice(0, 30).join(', ');
+  const sys = 'You turn a site manager\'s spoken update into clear, professional updates for the owner of ' + VENUE + ', a food court. ' +
+    'Rules: British English. Fix grammar and remove filler words. Keep every fact, name, number, time and cost. Never add facts. ' +
+    'Each update is one or two short sentences, 35 words or fewer. Say clearly what is done and what is still pending. Never use dashes as punctuation. ' +
+    'If the note holds several separate updates, split them. Give each a short tag of 1 to 3 words for the issue area, reusing one of these when it fits: ' + list + '. ' +
+    'If the speaker names a tag at the start, use it. Reply with JSON only, in this shape: {"points":[{"tag":"Plumbing","text":"..."}]}';
+  let txt = '';
+  if (ak) {
+    const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': ak, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 800, system: sys, messages: [{ role: 'user', content: note }] })
+    });
+    if (r.getResponseCode() !== 200) throw new Error('Claude API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+    const j = JSON.parse(r.getContentText());
+    txt = (j.content || []).map(function (c) { return c.text || ''; }).join('');
+  } else {
+    const r = UrlFetchApp.fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ok },
+      payload: JSON.stringify({ model: OPENAI_MODEL, messages: [{ role: 'system', content: sys }, { role: 'user', content: note }] })
+    });
+    if (r.getResponseCode() !== 200) throw new Error('OpenAI API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+    const j = JSON.parse(r.getContentText());
+    txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+  }
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('The AI did not answer in the right format');
+  const o = JSON.parse(m[0]);
+  const pts = (o.points || []).map(function (x) {
+    return {
+      tag: String(x.tag || 'General').trim().slice(0, 40) || 'General',
+      text: String(x.text || '').replace(/\s*[\u2014\u2013]\s*/g, ', ').trim().slice(0, 600)
+    };
+  }).filter(function (x) { return x.text; });
+  return pts.length ? pts : null;
+}
+
+function fallback_(note) {
+  let tag = 'General', text = note.replace(/\s+/g, ' ').trim();
+  const m = text.match(/^([A-Za-z][A-Za-z &]{1,24}?)\s*[|:.]\s+(.+)$/);
+  if (m && m[1].trim().split(/\s+/).length <= 3) { tag = m[1].trim(); text = m[2]; }
+  tag = tag.charAt(0).toUpperCase() + tag.slice(1);
+  text = text.charAt(0).toUpperCase() + text.slice(1);
+  if (!/[.!?]$/.test(text)) text += '.';
+  return { tag: tag, text: text };
 }
 
 /* ---------- the owner opens this ---------- */
 function doGet(e) {
   const p = PropertiesService.getScriptProperties();
-  if (!e || !e.parameter || !e.parameter.k || e.parameter.k !== p.getProperty('OWNER_KEY')) {
-    return HtmlService.createHtmlOutput('<p style="font:17px sans-serif;padding:24px">This link is not valid. Please ask for a new one.</p>').setTitle('Briefings');
+  const k = e && e.parameter && e.parameter.k;
+  if (!k || k !== p.getProperty('OWNER_KEY')) {
+    return HtmlService.createHtmlOutput('<p style="font:17px sans-serif;padding:24px">This link is not valid. Please ask for a new one.</p>').setTitle('Updates');
   }
   const data = JSON.stringify(rows_()).replace(/</g, '\\u003c');
-  const html = OWNER_HTML.replace('__DATA__', function () { return data; }).replace(/__VENUE__/g, function () { return VENUE; });
+  const html = OWNER_HTML
+    .replace('__DATA__', function () { return data; })
+    .replace('__KEY__', function () { return JSON.stringify(k); })
+    .replace(/__VENUE__/g, function () { return VENUE; });
   return HtmlService.createHtmlOutput(html)
-    .setTitle(VENUE + ' briefings')
+    .setTitle(VENUE + ' updates')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-/* ---------- every night: copy the owner briefings to Drive ---------- */
+/** The owner page calls this every minute to stay live. */
+function ownerData(k) {
+  if (!k || k !== PropertiesService.getScriptProperties().getProperty('OWNER_KEY')) throw new Error('This link is not valid');
+  return { rows: rows_(), at: Date.now() };
+}
+
+/* ---------- every night: copy the owner updates to Drive ---------- */
 function dailyBackup() {
   saveFile_('Owner-briefings-' + today_() + '.json', JSON.stringify(rows_()));
   prune_();
@@ -92,6 +202,11 @@ function key_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/
 function tz_() { return Session.getScriptTimeZone() || 'Europe/London'; }
 function today_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd'); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function locked_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -114,6 +229,12 @@ function folder_() {
   return f;
 }
 
+function syncFile_() {
+  const f = folder_();
+  const it = f.getFilesByName('PA-sync.json');
+  return it.hasNext() ? it.next() : f.createFile('PA-sync.json', 'null', MimeType.PLAIN_TEXT);
+}
+
 function cellDate_(v) { return v instanceof Date ? Utilities.formatDate(v, tz_(), 'yyyy-MM-dd') : String(v || ''); }
 function cellTime_(v) { return v instanceof Date ? Utilities.formatDate(v, tz_(), 'HH:mm') : String(v || ''); }
 
@@ -121,9 +242,11 @@ function rows_() {
   const sh = sheet_();
   const last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 5).getValues()
+  return sh.getRange(2, 1, last - 1, 6).getValues()
     .filter(function (r) { return r[0] && r[4]; })
-    .map(function (r) { return { id: String(r[0]), date: cellDate_(r[1]), time: cellTime_(r[2]), tag: String(r[3] || 'General'), text: String(r[4]) }; });
+    .map(function (r) {
+      return { id: String(r[0]), date: cellDate_(r[1]), time: cellTime_(r[2]), tag: String(r[3] || 'General'), text: String(r[4]), at: r[5] instanceof Date ? r[5].getTime() : 0 };
+    });
 }
 
 function upsert_(points) {
@@ -167,104 +290,171 @@ function saveFile_(name, text) {
 function prune_() {
   const files = [];
   const it = folder_().getFiles();
-  while (it.hasNext()) files.push(it.next());
+  while (it.hasNext()) { const f = it.next(); if (f.getName() !== 'PA-sync.json') files.push(f); }
   files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
   files.slice(KEEP_FILES).forEach(function (f) { f.setTrashed(true); });
 }
 
-/* ---------- the owner page ---------- */
+/* ---------- the owner page: tags on top, date, day and time on the left, live every minute ---------- */
 const OWNER_HTML = String.raw`<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><base target="_top">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e3ebe5,#0a1210);--card:light-dark(#fff,#15211d);--ink:light-dark(#0f1f1a,#e6efe9);--mute:light-dark(#50655c,#9cb0a7);--line:light-dark(#cbd8d0,#28362f);--soft:light-dark(#eef3ef,#101a17);--rail:#0f3b35}
+:root{color-scheme:light dark;--bg:light-dark(#e3ebe5,#0a1210);--card:light-dark(#fff,#15211d);--ink:light-dark(#0f1f1a,#e6efe9);--mute:light-dark(#50655c,#9cb0a7);--line:light-dark(#cbd8d0,#28362f);--soft:light-dark(#eef3ef,#101a17);--rail:#0f3b35;--ok:#1f8a5b;--new:#d97706}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
-.top{background:var(--rail);color:#eaf4ef;padding:16px max(4vw,16px)}
-.top div,main{max-width:760px;margin:auto}
-h1,h2{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
-.top h1{font-size:30px}.top p{margin:2px 0 0;opacity:.85}
-main{padding:14px max(4vw,16px) 40px}
-.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.f label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
-select,input{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;font:16px Barlow,sans-serif}
-.q{grid-column:1/-1}
-@media(max-width:560px){.f{grid-template-columns:1fr 1fr}.f .cal{grid-column:1/-1}}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
-.chip{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--c,var(--line));background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{background:var(--rail);color:#eaf4ef;padding:14px max(3vw,16px)}
+.top>div{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:30px}.top p{margin:0;opacity:.85;font-size:15px}
+.live{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;background:#ffffff1a;border-radius:99px;padding:4px 12px}
+.live i{width:10px;height:10px;border-radius:50%;background:#5fe39a;box-shadow:0 0 0 3px #5fe39a33}
+.live.off i{background:#f0a35a;box-shadow:none}
+.tagbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tagbar>div{max-width:1180px;margin:auto;padding:10px max(3vw,16px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--c,var(--line));background:var(--card);font-weight:600;font-size:15px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--c,var(--rail));border-color:var(--c,var(--rail));color:#fff}
-.chip b{font-weight:700;opacity:.75;margin-left:4px}
-.sum{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--mute);font-weight:600}
-.sum button{margin-left:auto;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 12px;font:700 15px Barlow,sans-serif;cursor:pointer}
-.mon{font:700 22px 'Barlow Condensed',sans-serif;color:var(--mute);margin:22px 0 8px}
-.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 6px;margin:0 0 12px}
-.day h2{font-size:24px;margin-bottom:8px}
-.pt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:8px 0;border-top:1px solid var(--line)}
-.pt:first-of-type{border-top:0}
-.tg{align-self:start;display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:99px;background:var(--c);color:#fff;font-weight:700;font-size:14px;white-space:nowrap}
-.pt p{margin:0;overflow-wrap:anywhere}
-.pt small{grid-column:2;color:var(--mute);font-size:13px}
-.empty{color:var(--mute);margin:24px 2px}
+.chip b{opacity:.75;margin-left:4px}
+.wrap{max-width:1180px;margin:auto;padding:16px max(3vw,16px) 40px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.side{position:sticky;top:76px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:14px}
+.side h3{font-size:19px;color:var(--mute)}
+.cal .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.cal .hd strong{flex:1;font:700 20px 'Barlow Condensed',sans-serif}
+.nav{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.grid span{font-size:13px;color:var(--mute);font-weight:600;padding:2px 0}
+.d{position:relative;aspect-ratio:1;min-height:36px;border-radius:9px;border:1px solid transparent;background:none;font-weight:600;font-size:15px;color:var(--mute)}
+.d.has{color:var(--ink);background:var(--soft);border-color:var(--line)}
+.d.has::after{content:'';position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ok)}
+.d.today{border-color:var(--rail)}
+.d[aria-pressed=true]{background:var(--rail);color:#fff;border-color:var(--rail)}
+.d[aria-pressed=true]::after{background:#fff}
+.d:disabled{opacity:.45;cursor:default}
+.days{display:grid;gap:4px;max-height:220px;overflow:auto}
+.day{display:flex;justify-content:space-between;gap:8px;min-height:40px;align-items:center;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:600;text-align:left}
+.day small{color:var(--mute)}
+.day[aria-pressed=true]{background:var(--rail);border-color:var(--rail);color:#fff}.day[aria-pressed=true] small{color:#d9e9e1}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--rail);border-color:var(--rail);color:#fff}
+input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:16px Barlow,sans-serif}
+.clear{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700}
+.sum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.sum h2{font-size:28px}.sum span{color:var(--mute);font-weight:600}
+.mon{font:700 22px 'Barlow Condensed',sans-serif;color:var(--mute);margin:20px 0 8px}
+.dsec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px 4px;margin:0 0 14px}
+.dsec h3{font-size:23px;margin:2px 0 6px}
+.up{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.dsec h3+.up{border-top:0}
+.up time{font:700 20px 'Barlow Condensed',sans-serif;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:2px}
+.up .b{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.tg{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:99px;background:var(--c);color:#fff;font-weight:700;font-size:14px;white-space:nowrap}
+.nw{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;background:var(--new);color:#fff;font-weight:700;font-size:13px}
+.up p{grid-column:2;margin:0;font-size:17px;overflow-wrap:anywhere}
+.empty{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:24px}
+.toggle{display:none}
+@media(max-width:820px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;display:none}
+  .side.open{display:grid}
+  .toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:700}
+  .up{grid-template-columns:48px minmax(0,1fr)}
+}
 </style></head><body>
-<header class="top"><div><h1>__VENUE__ briefings</h1><p>Daily updates from the site manager</p></div></header>
-<main>
-  <div class="f">
-    <label>Month<select id="mon"></select></label>
-    <label>Date<select id="date"></select></label>
-    <label class="cal">Pick on calendar<input type="date" id="cal"></label>
-    <input class="q" type="search" id="q" placeholder="Search the briefings" aria-label="Search">
+<header class="top"><div><div><h1>__VENUE__ updates</h1><p>From the site manager</p></div><span class="live" id="live"><i></i><span id="liveT">Live</span></span></div></header>
+<div class="tagbar"><div id="tags"></div></div>
+<div class="wrap">
+  <div>
+    <button class="toggle" id="tgl" aria-expanded="false"><span id="tglT">Date and time: all</span><span>Change</span></button>
+    <aside class="side" id="side">
+      <div class="cal"><div class="hd"><button class="nav" id="prev" aria-label="Previous month">&lsaquo;</button><strong id="mon"></strong><button class="nav" id="next" aria-label="Next month">&rsaquo;</button></div><div class="grid" id="grid"></div></div>
+      <div><h3>Days with updates</h3><div class="days" id="days" style="margin-top:6px"></div></div>
+      <div><h3>Time of day</h3><div class="seg" id="time" style="margin-top:6px"></div></div>
+      <input type="search" id="q" placeholder="Search updates" aria-label="Search updates">
+      <button class="clear" id="clear">Show everything</button>
+    </aside>
   </div>
-  <div class="chips" id="tags"></div>
-  <div class="sum"><span id="count"></span><button id="clear" hidden>Clear filters</button></div>
-  <div id="list"></div>
-</main>
+  <main><div class="sum"><h2 id="title">All updates</h2><span id="count"></span></div><div id="list"></div></main>
+</div>
 <script>
 (function(){
-var DATA=__DATA__;
+var DATA=__DATA__,KEY=__KEY__;
 var PAL=['#d4374a','#e07b12','#b8860b','#23914f','#2f6fdb','#7c4ddb','#0e8789','#c23b8f'];
-var st={mon:'',date:'',tag:'',q:''};
+var TIMES=[['all','All day'],['am','Morning'],['pm','Afternoon'],['eve','Evening']];
+var st={date:'',tag:'',time:'all',q:''},view=new Date(),lastVisit=0;
+try{lastVisit=+localStorage.getItem('owLast')||0}catch(e){}
+setTimeout(function(){try{localStorage.setItem('owLast',String(Date.now()))}catch(e){}},4000);
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function col(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return PAL[h%PAL.length]}
+function pad(n){return (n<10?'0':'')+n}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function pd(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]||1)}
 function dayName(s){return pd(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
-function monName(m){return pd(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
-function uniq(a){var o=[];a.forEach(function(x){if(o.indexOf(x)<0)o.push(x)});return o}
-DATA.sort(function(a,b){return a.date===b.date?(a.time<b.time?-1:1):(a.date<b.date?1:-1)});
-var dates=uniq(DATA.map(function(d){return d.date}));
-var mons=uniq(dates.map(function(d){return d.slice(0,7)}));
-$('#mon').innerHTML='<option value="">All months</option>'+mons.map(function(m){return '<option value="'+esc(m)+'">'+esc(monName(m))+'</option>'}).join('');
-$('#date').innerHTML='<option value="">All dates</option>'+dates.map(function(d){return '<option value="'+esc(d)+'">'+esc(dayName(d))+'</option>'}).join('');
-if(dates.length){$('#cal').max=dates[0];$('#cal').min=dates[dates.length-1]}
+function shortDay(s){return pd(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function slot(t){if(!t)return 'all';var h=+t.slice(0,2);return h<12?'am':h<17?'pm':'eve'}
+function counts(){var c={};DATA.forEach(function(d){c[d.date]=(c[d.date]||0)+1});return c}
+function sortData(){DATA.sort(function(a,b){return a.date===b.date?(a.time<b.time?1:a.time>b.time?-1:0):(a.date<b.date?1:-1)})}
+function base(){return DATA.filter(function(d){
+  if(st.date&&d.date!==st.date)return false;
+  if(st.time!=='all'&&slot(d.time)!==st.time)return false;
+  if(st.q&&(d.text+' '+d.tag).toLowerCase().indexOf(st.q)<0)return false;
+  return true;
+})}
+function renderTags(b){
+  var c={},all={};b.forEach(function(d){c[d.tag]=(c[d.tag]||0)+1});DATA.forEach(function(d){all[d.tag]=1});
+  $('#tags').innerHTML='<button class="chip" data-t="" aria-pressed="'+(!st.tag)+'">All tags<b>'+b.length+'</b></button>'+Object.keys(all).sort().map(function(t){return '<button class="chip" data-t="'+esc(t)+'" style="--c:'+col(t)+'" aria-pressed="'+(st.tag===t)+'">'+esc(t)+'<b>'+(c[t]||0)+'</b></button>'}).join('');
+}
+function renderCal(){
+  var c=counts(),y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate(),T=ymd(new Date());
+  $('#mon').textContent=first.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  var h=['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){return '<span>'+x+'</span>'}).join('');
+  for(var i=0;i<start;i++)h+='<span></span>';
+  for(var d=1;d<=n;d++){var s=ymd(new Date(y,m,d));h+='<button class="d'+(c[s]?' has':'')+(s===T?' today':'')+'" data-d="'+s+'" aria-pressed="'+(st.date===s)+'"'+(c[s]?'':' disabled')+' aria-label="'+esc(dayName(s))+(c[s]?', '+c[s]+' updates':', no updates')+'">'+d+'</button>'}
+  $('#grid').innerHTML=h;
+}
+function renderDays(){
+  var c=counts();
+  $('#days').innerHTML=Object.keys(c).sort().reverse().slice(0,60).map(function(s){return '<button class="day" data-d="'+s+'" aria-pressed="'+(st.date===s)+'"><span>'+esc(shortDay(s))+'</span><small>'+c[s]+'</small></button>'}).join('')||'<span style="color:var(--mute)">No updates yet</span>';
+  $('#time').innerHTML=TIMES.map(function(t){return '<button data-tm="'+t[0]+'" aria-pressed="'+(st.time===t[0])+'">'+t[1]+'</button>'}).join('');
+}
 function render(){
-  var counts={};
-  var base=DATA.filter(function(d){
-    if(st.mon&&d.date.slice(0,7)!==st.mon)return false;
-    if(st.date&&d.date!==st.date)return false;
-    if(st.q&&(d.text+' '+d.tag).toLowerCase().indexOf(st.q)<0)return false;
-    return true;
-  });
-  base.forEach(function(d){counts[d.tag]=(counts[d.tag]||0)+1});
-  var allTags=uniq(DATA.map(function(d){return d.tag})).sort();
-  $('#tags').innerHTML='<button class="chip" data-t="" aria-pressed="'+(!st.tag)+'">All tags</button>'+allTags.map(function(t){return '<button class="chip" data-t="'+esc(t)+'" style="--c:'+col(t)+'" aria-pressed="'+(st.tag===t)+'">'+esc(t)+'<b>'+(counts[t]||0)+'</b></button>'}).join('');
-  var rows=st.tag?base.filter(function(d){return d.tag===st.tag}):base;
-  var days=uniq(rows.map(function(d){return d.date}));
-  $('#count').textContent=rows.length+(rows.length===1?' point':' points')+' on '+days.length+(days.length===1?' day':' days');
-  $('#clear').hidden=!(st.mon||st.date||st.tag||st.q);
-  if(!rows.length){$('#list').innerHTML='<p class="empty">'+(DATA.length?'No briefing matches. Try another date or tag, or clear the filters.':'No briefings yet.')+'</p>';return}
+  sortData();
+  var b=base(),rows=st.tag?b.filter(function(d){return d.tag===st.tag}):b,days=[];
+  rows.forEach(function(d){if(days.indexOf(d.date)<0)days.push(d.date)});
+  renderTags(b);renderCal();renderDays();
+  var tl=TIMES.filter(function(t){return t[0]===st.time})[0][1];
+  $('#title').textContent=st.date?dayName(st.date):(st.tag?st.tag:'All updates');
+  $('#count').textContent=rows.length+(rows.length===1?' update':' updates')+(st.time!=='all'?' · '+tl:'')+(st.tag&&st.date?' · '+st.tag:'');
+  $('#tglT').textContent='Date and time: '+(st.date?shortDay(st.date):'all days')+(st.time!=='all'?', '+tl.toLowerCase():'');
+  if(!rows.length){$('#list').innerHTML='<p class="empty">'+(DATA.length?'Nothing matches. Pick another day, time or tag, or tap Show everything.':'No updates yet. They will appear here as soon as they are posted.')+'</p>';return}
   var h='',lastM='';
   days.forEach(function(d){
-    var m=d.slice(0,7);if(m!==lastM&&!st.date){h+='<p class="mon">'+esc(monName(m))+'</p>';lastM=m}
-    h+='<section class="day"><h2>'+esc(dayName(d))+'</h2>'+rows.filter(function(x){return x.date===d}).map(function(x){return '<div class="pt"><span class="tg" style="--c:'+col(x.tag)+'">'+esc(x.tag)+'</span><p>'+esc(x.text)+'</p>'+(x.time?'<small>'+esc(x.time)+'</small>':'')+'</div>'}).join('')+'</section>';
+    var m=d.slice(0,7);if(!st.date&&m!==lastM){h+='<p class="mon">'+esc(pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'}))+'</p>';lastM=m}
+    h+='<section class="dsec"><h3>'+esc(dayName(d))+'</h3>'+rows.filter(function(x){return x.date===d}).map(function(x){
+      return '<div class="up"><time>'+esc(x.time||'')+'</time><div class="b"><span class="tg" style="--c:'+col(x.tag)+'">'+esc(x.tag)+'</span>'+(lastVisit&&x.at>lastVisit?'<span class="nw">New</span>':'')+'</div><p>'+esc(x.text)+'</p></div>';
+    }).join('')+'</section>';
   });
   $('#list').innerHTML=h;
 }
-$('#mon').onchange=function(){st.mon=this.value;st.date='';$('#date').value='';$('#cal').value='';render()};
-$('#date').onchange=function(){st.date=this.value;st.mon='';$('#mon').value='';$('#cal').value=this.value;render()};
-$('#cal').onchange=function(){st.date=this.value;st.mon='';$('#mon').value='';$('#date').value=dates.indexOf(this.value)>=0?this.value:'';render()};
-$('#q').oninput=function(){st.q=this.value.trim().toLowerCase();render()};
 $('#tags').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;st.tag=b.getAttribute('data-t');render()};
-$('#clear').onclick=function(){st={mon:'',date:'',tag:'',q:''};$('#mon').value='';$('#date').value='';$('#cal').value='';$('#q').value='';render()};
-render();
+$('#grid').onclick=function(e){var b=e.target.closest('[data-d]');if(!b||b.disabled)return;var d=b.getAttribute('data-d');st.date=st.date===d?'':d;render()};
+$('#days').onclick=function(e){var b=e.target.closest('[data-d]');if(!b)return;var d=b.getAttribute('data-d');st.date=st.date===d?'':d;view=pd(d);render()};
+$('#time').onclick=function(e){var b=e.target.closest('[data-tm]');if(!b)return;st.time=b.getAttribute('data-tm');render()};
+$('#prev').onclick=function(){view=new Date(view.getFullYear(),view.getMonth()-1,1);renderCal()};
+$('#next').onclick=function(){view=new Date(view.getFullYear(),view.getMonth()+1,1);renderCal()};
+$('#q').oninput=function(){st.q=this.value.trim().toLowerCase();render()};
+$('#clear').onclick=function(){st={date:'',tag:'',time:'all',q:''};$('#q').value='';view=new Date();render()};
+$('#tgl').onclick=function(){var s=$('#side');s.classList.toggle('open');this.setAttribute('aria-expanded',s.classList.contains('open'))};
+function stamp(ok){var t=new Date();$('#live').className='live'+(ok?'':' off');$('#liveT').textContent=ok?'Live · updated '+pad(t.getHours())+':'+pad(t.getMinutes()):'Reconnecting...'}
+function refresh(){
+  if(!(window.google&&google.script&&google.script.run))return;
+  google.script.run.withSuccessHandler(function(r){var before=DATA.length;DATA=r.rows||[];render();stamp(true)}).withFailureHandler(function(){stamp(false)}).ownerData(KEY);
+}
+setInterval(function(){if(!document.hidden)refresh()},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh()});
+if(DATA.length){sortData();view=pd(DATA[0].date)}
+render();stamp(true);
 })();
 </script></body></html>`;

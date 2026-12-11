@@ -182,6 +182,8 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .dli small{grid-column:1;color:var(--mute);font-size:14px}
 .dli .ic{grid-row:1/span 2;grid-column:2}
 .io{margin:22px 0 4px}
+.btn.own{background:#5b63c9;border-color:#5b63c9;color:#fff}
+.syncbox{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:#10201b;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px);box-shadow:0 12px 30px -10px #000c}
 .toast button{min-height:40px;border:0;background:#ffffff26;color:#fff;border-radius:8px;padding:0 14px;font-weight:700}
 </style>
@@ -216,7 +218,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div id="todoList"></div>
     <div id="todoSkip"></div>
     <details class="done" id="todoDone"><summary id="todoDoneSum">Done today</summary><div id="todoDoneList"></div></details>
-    <div class="row io"><button class="btn sm" data-io="down">Download backup file</button><button class="btn sm" data-io="up">Upload backup file</button></div>
+    <div class="row io"><button class="btn sm" data-io="csv">Download task list (Excel)</button><button class="btn sm" data-io="down">Download backup file</button><button class="btn sm" data-io="up">Upload file</button></div>
   </section>
 
   <section id="owner" hidden>
@@ -286,10 +288,17 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div class="row" style="margin-top:8px"><button class="btn" id="cTest">Test</button><button class="btn" id="cBackup">Back up now</button><button class="btn" id="cOwner">Copy owner link</button></div>
     <input class="in" id="cLink" readonly hidden style="margin-top:8px" aria-label="Owner link">
     <div class="row" style="margin-top:8px"><a class="btn sm" href="https://github.com/captabs1988/personal-assistant/blob/main/apps-script/SETUP.md" target="_blank" rel="noopener">Setup steps</a></div>
+    <div class="syncbox">
+      <label class="chk"><input type="checkbox" id="cSync"> Sync this device (phone, iPad, laptop)</label>
+      <p class="note" id="syncNote"></p>
+      <div class="row" id="syncChoice" hidden style="margin-top:8px"><button class="btn pri" id="useCloud">Use the Google copy</button><button class="btn" id="useLocal">Use this device's copy</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="cDevLink">Copy link for my other devices</button><button class="btn sm" id="cPrev" hidden>Restore the other device's copy</button></div>
+    </div>
   </div>
   <div class="fld"><span class="lbl">Backup</span>
-    <div class="row"><button class="btn" data-io="down">Download backup file</button><button class="btn" data-io="up">Upload backup file</button><button class="btn" id="bkCopy">Copy backup</button></div>
-    <input type="file" id="fileIn" accept=".json,application/json,text/plain" hidden>
+    <div class="row"><button class="btn" data-io="csv">Download task list (Excel)</button><button class="btn" data-io="down">Download backup file</button><button class="btn" data-io="up">Upload file</button><button class="btn" id="bkCopy">Copy backup</button></div>
+    <p class="note" style="margin-top:6px">The task list opens in Excel or Google Sheets, sorted by status. You can edit it and upload it again.</p>
+    <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv,text/plain" hidden>
     <textarea class="pastebox" id="bkIn" rows="3" placeholder="Paste a backup here to restore it" aria-label="Paste backup" style="margin-top:10px"></textarea>
     <div class="row" style="margin-top:8px"><button class="btn" id="bkRestore">Restore from paste</button></div>
   </div>
@@ -344,7 +353,8 @@ try{
   S=load(a?JSON.parse(a):b?JSON.parse(b):c?JSON.parse(c):null);
 }catch(e){canSave=false;S=fresh()}
 let sT;
-function save(){S.changedAt=Date.now();clearTimeout(sT);sT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false}},150)}
+function persist(){clearTimeout(sT);sT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false}},150)}
+function save(){S.changedAt=Date.now();persist();if(typeof syncSoon==='function')syncSoon()}
 
 /* ---------- small helpers ---------- */
 let toT,toFn=null;
@@ -367,7 +377,7 @@ function dlInfo(d){
   if(n===1)return {cls:'soon',txt:'Due tomorrow',st:'var(--soon)'};
   return {cls:'ok',txt:lbl+' · '+n+'d left',st:'var(--ok)'};
 }
-const newTodo=(text,mins)=>({id:uid(),text,mins:mins||20,color:'',tag:'',done:false,doneAt:0,startedAt:0,carried:'',pri:false,skipped:false});
+const newTodo=(text,mins)=>({id:uid(),created:Date.now(),text,mins:mins||20,color:'',tag:'',done:false,doneAt:0,startedAt:0,carried:'',pri:false,skipped:false});
 const newBrief=(text,rec)=>({id:uid(),text,rec:rec||Date.now(),deadline:'',done:false,doneAt:0,color:'',tag:'',pri:false,skipped:false});
 function toTop(arr,t,afterFirst){const a=arr.filter(x=>x!==t),o=a.filter(isOpen),anchor=afterFirst?o[1]:o[0],i=anchor?a.indexOf(anchor):a.length;a.splice(i,0,t);return a}
 
@@ -401,9 +411,9 @@ function renderRec(){
   let h='',last='';
   for(const e of E){
     const d=dayLbl(e.at);if(d!==last){h+='<p class="day">'+esc(d)+'</p>';last=d}
-    h+='<article class="ent'+(e.sent?' sent':'')+'" data-id="'+esc(e.id)+'"><div class="h"><b>'+hm(e.at)+'</b>'+(e.sent?'<span class="tag">'+({b:'In Briefings',t:'In To do',bt:'In Briefings + To do'}[e.sent]||'')+'</span>':'')+'<span class="sp"></span><button class="ic" data-a="del" aria-label="Delete recording">'+ICX+'</button></div>'+
+    h+='<article class="ent'+(e.sent?' sent':'')+'" data-id="'+esc(e.id)+'"><div class="h"><b>'+hm(e.at)+'</b>'+(e.sent?'<span class="tag">In '+e.sent.split('').map(c=>({b:'Briefings',t:'To do',o:'Owner page'})[c]).filter(Boolean).join(' + ')+'</span>':'')+'<span class="sp"></span><button class="ic" data-a="del" aria-label="Delete recording">'+ICX+'</button></div>'+
       '<textarea class="txt" rows="1" aria-label="Recording at '+hm(e.at)+'">'+esc(e.text)+'</textarea>'+
-      '<div class="f"><button class="btn sm" data-a="todo">To do</button><button class="btn sm" data-a="both">Both</button><button class="btn sm'+(e.sent?'':' pri')+'" data-a="brief">Briefings'+ICGO+'</button></div></article>';
+      '<div class="f" style="flex-wrap:wrap"><button class="btn sm own" data-a="owner">Owner</button><button class="btn sm" data-a="todo">To do</button><button class="btn sm" data-a="both">Both</button><button class="btn sm'+(e.sent?'':' pri')+'" data-a="brief">Briefings'+ICGO+'</button></div></article>';
   }
   $('#ents').innerHTML=h||'<p class="empty">Nothing recorded yet. Tap the red button and talk. Each recording lands here with the time. Edit it if you need to, then push it to Briefings, To do, or Both.</p>';
   document.querySelectorAll('#ents .txt').forEach(grow);
@@ -460,13 +470,31 @@ $('#ents').addEventListener('click',ev=>{
   const a=ev.target.closest('[data-a]');if(!a)return;const e=entOf(a);if(!e)return;
   if(a.dataset.a==='del'){const i=S.entries.indexOf(e);S.entries.splice(i,1);save();renderRec();toast('Recording deleted','Undo',()=>{S.entries.splice(i,0,e);save();renderRec()});return}
   const text=e.text.trim();if(!text)return toast('Nothing to push yet');
+  if(a.dataset.a==='owner')return sendOwnerLive(e,a,text);
   const k=a.dataset.a,toB=k==='brief'||k==='both',toT=k==='todo'||k==='both',was=e.sent||'';
   if(toB)S.brief.push(newBrief(text,e.at));
   if(toT)S.todo.push(newTodo(text,20));
-  e.sent=(toB||was.includes('b')?'b':'')+(toT||was.includes('t')?'t':'');
+  e.sent=sentFlags(was,(toB?'b':'')+(toT?'t':''));
   save();renderAll();
   toast(k==='both'?'Added to Briefings and To do':k==='todo'?'Added to To do':'Added to Briefings as #'+S.brief.filter(isOpen).length,'View',()=>go(k==='brief'?'briefings':'todo'));
 });
+const sentFlags=(was,add)=>['b','t','o'].filter(c=>(was||'').includes(c)||add.includes(c)).join('');
+async function sendOwnerLive(e,btn,text){
+  if(!connected()||!C.ok)return inClaude()?toast('The Owner button works in the GitHub version'):(openMenu(),toast('Connect Google first, then tap Test'));
+  btn.disabled=true;btn.textContent='Sending...';
+  const now=new Date();
+  try{
+    const j=await api('owner_add',{note:text,tags:S.tags,date:today(),time:pad(now.getHours())+':'+pad(now.getMinutes()),id:uid()});
+    const pts=j.points||[];
+    S.ownSent=pts.concat(S.ownSent).slice(0,600);pts.forEach(p=>addTagName(p.tag));
+    e.sent=sentFlags(e.sent,'o');save();renderAll();
+    const msg=(j.ai?'Live: ':(j.aiError?'Live, AI failed so sent as said: ':'Live, sent as said: '))+pts.map(p=>p.tag+' | '+p.text).join(' / ');
+    toast(msg.length>120?msg.slice(0,118)+'...':msg,'Undo',async()=>{
+      try{await api('delete',{ids:pts.map(p=>p.id)});const ids=new Set(pts.map(p=>p.id));S.ownSent=S.ownSent.filter(x=>!ids.has(x.id));e.sent=(e.sent||'').replace('o','');save();renderAll();toast('Taken off the owner page')}
+      catch(err){toast('Could not undo: '+err.message)}
+    });
+  }catch(err){toast('Could not send: '+err.message);renderRec()}
+}
 $('#clrSent').onclick=()=>{const old=S.entries.slice();S.entries=S.entries.filter(e=>!e.sent);save();renderRec();toast('Pushed recordings cleared','Undo',()=>{S.entries=old;save();renderRec()})};
 
 /* ---------- recording engine: Claude dictation, browser speech, or the keyboard mic ---------- */
@@ -783,11 +811,70 @@ function downloadBackup(){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='personal-assistant-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup file saved to your downloads')}
   catch(e){toast('Download was blocked. Use Copy backup')}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-io]');if(!b)return;if(b.dataset.io==='down')downloadBackup();else $('#fileIn').click()});
+const ST_ORDER=['Priority','Open','VIP postponed','Skipped','Done','Archived'];
+const statusOf=t=>t.done?'Done':t.vip?'VIP postponed':t.skipped?'Skipped':t.pri?'Priority':'Open';
+const stamp=ts=>{if(!ts)return '';const d=new Date(ts);return ymd(d)+' '+hm(ts)};
+const unstamp=s=>{const m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/);return m?new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)).getTime():0};
+const csvCell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function tasksCSV(){
+  const rows=[['List','Status','Task','Tag','Colour','Minutes','Deadline','Recorded','Done on','ID']];
+  const bySt=(a,b)=>ST_ORDER.indexOf(statusOf(a))-ST_ORDER.indexOf(statusOf(b));
+  const add=(list,t,st)=>rows.push([list,st,t.text,t.tag||'',t.color||'',list==='To do'?(t.mins||20):'',t.deadline||'',stamp(t.rec||t.created),t.done?stamp(t.doneAt):'',t.id]);
+  S.todo.slice().sort(bySt).forEach(t=>add('To do',t,statusOf(t)));
+  S.brief.slice().sort(bySt).forEach(t=>add('Briefings',t,statusOf(t)));
+  S.archive.forEach(a=>add(a.kind==='todo'?'To do':'Briefings',a.item,'Archived'));
+  return '\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+function parseCSV(txt){
+  txt=txt.replace(/^\ufeff/,'');const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function importCSV(txt){
+  const rows=parseCSV(txt);if(rows.length<2)throw 0;
+  const hd=rows[0].map(x=>x.trim().toLowerCase()),ix=n=>hd.indexOf(n);
+  if(ix('list')<0||ix('status')<0||ix('task')<0)throw 0;
+  const g=(r,n)=>{const i=ix(n);return i<0?'':String(r[i]||'').trim()};
+  let add=0,upd=0;
+  rows.slice(1).forEach(r=>{
+    const text=g(r,'task');if(!text)return;
+    const kind=/brief/i.test(g(r,'list'))?'brief':'todo',st=g(r,'status').toLowerCase(),id=g(r,'id')||uid();
+    const ex=S.todo.find(x=>x.id===id)||S.brief.find(x=>x.id===id),ar=S.archive.find(a=>a.item&&a.item.id===id);
+    S.todo=S.todo.filter(x=>x.id!==id);S.brief=S.brief.filter(x=>x.id!==id);S.archive=S.archive.filter(a=>!(a.item&&a.item.id===id));
+    const t=Object.assign(ex||(ar&&ar.item)||(kind==='todo'?newTodo(text,20):newBrief(text,Date.now())),{id,text,tag:g(r,'tag'),color:COLS[g(r,'colour').toLowerCase()]?g(r,'colour').toLowerCase():'',done:st==='done',skipped:st==='skipped',vip:st.indexOf('vip')===0,pri:st==='priority'});
+    if(kind==='todo'){const m=parseInt(g(r,'minutes'),10);t.mins=m>=5&&m<=240?m:(t.mins||20);if(!t.created)t.created=unstamp(g(r,'recorded'))||Date.now()}
+    else{const d=g(r,'deadline');t.deadline=/^\d{4}-\d\d-\d\d$/.test(d)?d:'';t.rec=unstamp(g(r,'recorded'))||t.rec||Date.now()}
+    t.doneAt=t.done?(unstamp(g(r,'done on'))||t.doneAt||Date.now()):0;
+    if(t.tag)addTagName(t.tag);
+    if(st==='archived')S.archive.unshift({id:uid(),kind,at:Date.now(),item:t});else(kind==='todo'?S.todo:S.brief).push(t);
+    if(ex||ar)upd++;else add++;
+  });
+  return {add,upd};
+}
+function downloadCSV(){
+  if(inClaude())return toast('Downloads work in the GitHub version');
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tasksCSV()],{type:'text/csv'}));a.download='personal-assistant-tasks-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Task list saved to your downloads')}
+  catch(e){toast('Download was blocked')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-io]');if(!b)return;if(b.dataset.io==='down')downloadBackup();else if(b.dataset.io==='csv')downloadCSV();else $('#fileIn').click()});
 $('#fileIn').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  const txt=await f.text();
+  if(/\.csv$/i.test(f.name)||/^\ufeff?List,/i.test(txt)){
+    const old=JSON.stringify(S);
+    try{const r=importCSV(txt);save();renderAll();if(!$('#sheet').hidden)closeMenu();toast('Task list loaded: '+r.add+' new, '+r.upd+' updated','Undo',()=>{S=load(JSON.parse(old));save();renderAll()})}
+    catch(err){S=load(JSON.parse(old));toast('That file is not a task list from this app')}
+    return;
+  }
   try{
-    const v=JSON.parse(await f.text());
+    const v=JSON.parse(txt);
     if(!v||typeof v!=='object'||!(Array.isArray(v.todo)||Array.isArray(v.entries)||Array.isArray(v.tasks)))throw 0;
     const old=S;S=load(v);rollDay();save();renderAll();if(!$('#sheet').hidden)closeMenu();
     toast('Backup loaded: '+S.todo.filter(t=>!t.done).length+' to dos, '+S.brief.filter(t=>!t.done).length+' briefings','Undo',()=>{S=old;save();renderAll()});
@@ -1058,12 +1145,71 @@ async function backupNow(manual){
 function backupIfDue(){if(connected()&&C.ok&&(C.lastDay!==today()||((S.changedAt||0)>C.lastAt&&Date.now()-C.lastAt>2*36e5)))backupNow(false)}
 function renderConn(){
   $('#cUrl').value=C.url;$('#cKey').value=C.key;
-  $('#connNote').textContent=inClaude()?'This only works in the GitHub version of the app.':!connected()?'Paste the Google web app link and write key from the setup steps.':!C.ok?'Saved but not checked yet. Tap Test.':'Connected. '+(C.lastAt?'Last backup '+fmtD(C.lastAt)+' '+hm(C.lastAt)+'.':'No backup yet.')+' It backs up by itself every day you open the app.';
+  $('#connNote').textContent=inClaude()?'This only works in the GitHub version of the app.':!connected()?'Paste the Google web app link and write key from the setup steps.':!C.ok?'Saved but not checked yet. Tap Test.':'Connected. AI wording '+(C.ai?'on':'off')+'. '+(C.lastAt?'Last backup '+fmtD(C.lastAt)+' '+hm(C.lastAt)+'.':'No backup yet.')+' It backs up by itself every day you open the app.';
 }
 $('#cUrl').addEventListener('change',e=>{C.url=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
 $('#cKey').addEventListener('change',e=>{C.key=e.target.value.trim();C.ok=false;saveC();renderConn();renderOwnerStatus()});
-$('#cTest').onclick=async()=>{const u=$('#cUrl').value.trim(),k=$('#cKey').value.trim();if(u!==C.url||k!==C.key)C.ok=false;C.url=u;C.key=k;saveC();renderConn();if(!connected())return toast(inClaude()?'Works in the GitHub version only':'Check the link and the key');try{const j=await api('ping');toast('Connected to Google: '+(j.venue||'OK'));backupIfDue()}catch(e){toast('Not connected: '+e.message)}renderOwnerStatus()};
+$('#cTest').onclick=async()=>{const u=$('#cUrl').value.trim(),k=$('#cKey').value.trim();if(u!==C.url||k!==C.key)C.ok=false;C.url=u;C.key=k;saveC();renderConn();if(!connected())return toast(inClaude()?'Works in the GitHub version only':'Check the link and the key');try{const j=await api('ping');C.ai=!!j.ai;saveC();renderConn();toast('Connected to Google: '+(j.venue||'OK')+(j.ai?'. AI wording is on':'. AI wording is off until you add a key'));backupIfDue();if(C.sync)startSync()}catch(e){toast('Not connected: '+e.message)}renderOwnerStatus()};
 $('#cBackup').onclick=()=>backupNow(true);
+
+/* sync: every change goes to Google, every device picks it up */
+let syncT=null,syncBusy=false,pullN=0;
+const dirty=()=>(S.changedAt||0)>(C.syncedAt||0);
+const syncOn=()=>connected()&&C.ok&&C.sync;
+const isEmpty=()=>!S.todo.length&&!S.brief.length&&!S.entries.length&&!S.archive.length;
+function setSyncNote(t){C.syncMsg=t;saveC();const n=$('#syncNote');if(n)n.textContent=t}
+function syncSoon(){try{if(!syncOn()||C.choose)return}catch(e){return}clearTimeout(syncT);syncT=setTimeout(pushSync,3000)}
+async function pushSync(force){
+  if(!syncOn())return;if(syncBusy){syncSoon();return}
+  syncBusy=true;const snap=S.changedAt||0;let conflict=false;
+  try{const j=await api('sync_put',{data:S,base:C.rev||0,force:!!force});C.rev=j.rev;C.syncedAt=snap;saveC();setSyncNote('Synced at '+hm(Date.now()))}
+  catch(e){if(e.message==='conflict')conflict=true;else setSyncNote('Sync waiting: '+e.message)}
+  syncBusy=false;if(conflict)resolveConflict();
+}
+async function takeCloud(){
+  const g=await api('sync_get');if(!g.data){C.rev=g.rev;saveC();return}
+  S=load(g.data);C.rev=g.rev;C.syncedAt=S.changedAt||0;saveC();persist();rollDay();renderAll();setSyncNote('Updated from your other device at '+hm(Date.now()));
+}
+async function resolveConflict(){
+  try{const g=await api('sync_get');if(g.data)try{localStorage.setItem('pa.prevCloud',JSON.stringify(g.data))}catch(e){}C.rev=g.rev;saveC();await pushSync(true);toast('Two devices changed at once. Kept this one. The other copy is in Menu');renderSync()}catch(e){}
+}
+async function pullSync(){
+  if(!syncOn()||C.choose||syncBusy||busy()||!$('#ed').hidden)return;
+  try{const r=await api('sync_rev');if(r.rev>(C.rev||0)){if(dirty())resolveConflict();else await takeCloud()}else if(dirty())syncSoon()}catch(e){}
+}
+async function startSync(){
+  if(!syncOn())return;
+  try{
+    const r=await api('sync_rev');
+    if(!r.rev){await pushSync(true);return}
+    if((C.rev||0)>0){pullSync();return}
+    if(isEmpty()){await takeCloud();return}
+    C.choose=true;saveC();renderSync();openMenu();toast('This device and Google both have data. Pick which to keep');
+  }catch(e){setSyncNote('Sync waiting: '+e.message)}
+}
+function renderSync(){
+  $('#cSync').checked=!!C.sync;$('#cSync').disabled=inClaude();
+  $('#syncChoice').hidden=!C.choose;
+  let has=false;try{has=!!localStorage.getItem('pa.prevCloud')}catch(e){}
+  $('#cPrev').hidden=!has;
+  $('#syncNote').textContent=inClaude()?'Sync works in the GitHub version.':!C.sync?'Turn this on for each device you use. Then they all show the same lists.':!C.ok?'Connect and tap Test first.':C.choose?'This device and Google both have data. Which one should every device use?':(C.syncMsg||'On. Changes sync within a few seconds.');
+}
+$('#cSync').addEventListener('change',e=>{C.sync=e.target.checked;C.choose=false;saveC();renderSync();if(C.sync){if(!C.ok)toast('Tap Test first');startSync()}});
+$('#useCloud').onclick=async()=>{const old=JSON.stringify(S);try{localStorage.setItem('pa.prevLocal',old)}catch(e){}C.choose=false;saveC();try{await takeCloud();toast('Using the Google copy on this device')}catch(e){toast('Could not load: '+e.message)}renderSync()};
+$('#useLocal').onclick=async()=>{C.choose=false;saveC();await pushSync(true);toast('This device is now the copy every device uses');renderSync()};
+$('#cPrev').onclick=()=>{let v=null;try{v=JSON.parse(localStorage.getItem('pa.prevCloud'))}catch(e){}if(!v)return;const old=JSON.stringify(S);S=load(v);save();renderAll();try{localStorage.removeItem('pa.prevCloud')}catch(e){}renderSync();toast('Restored the other device\'s copy','Undo',()=>{S=load(JSON.parse(old));save();renderAll()})};
+$('#cDevLink').onclick=()=>{
+  if(!connected())return toast('Connect Google first');
+  const link=location.origin+location.pathname+'#connect='+encodeURIComponent(btoa(JSON.stringify({u:C.url,k:C.key})));
+  const f=$('#cLink');f.value=link;f.hidden=false;
+  copyText(link,'Link copied. Open it on your iPad or laptop. Keep it private');
+};
+function readConnectLink(){
+  const m=location.hash.match(/^#connect=(.+)$/);if(!m)return false;
+  try{const v=JSON.parse(atob(decodeURIComponent(m[1])));if(v&&v.u&&v.k){C.url=v.u;C.key=v.k;C.ok=false;C.sync=true;C.rev=0;C.syncedAt=0;saveC()}}catch(e){}
+  try{history.replaceState(null,'',location.pathname+'#record')}catch(e){location.hash='record'}
+  return true;
+}
 $('#cOwner').onclick=copyOwnerLink;
 
 /* ---------- panels ---------- */
@@ -1079,7 +1225,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view)go(v)});
 
 /* ---------- menu ---------- */
-function openMenu(){renderConn();$('#cLink').hidden=true;
+function openMenu(){renderConn();renderSync();$('#cLink').hidden=true;
   $('#lang').value=S.lang;$('#bkIn').value='';$('#mWa').href='https://wa.me/?text='+encodeURIComponent(briefText());
   $('#saveNote').textContent=canSave?'Everything is saved in this browser on this device only. Copy a backup now and then.':'Saving is switched off in this view, so it is lost when you close it. Use the GitHub version.';
   $('#sheet').hidden=false;
@@ -1101,15 +1247,19 @@ $('#wipe').onclick=e=>{
 };
 
 /* ---------- start ---------- */
+const fromLink=readConnectLink();
 rollDay();renderAll();go(location.hash.slice(1));setTimeout(backupIfDue,4000);
+if(fromLink&&connected())api('ping').then(j=>{C.ai=!!j.ai;saveC();toast('This device is connected. Syncing...');startSync()}).catch(e=>toast('Link did not connect: '+e.message));
+else setTimeout(()=>{if(syncOn())pullSync()},1500);
 if(S.run.on)keepAwake(true);
 setInterval(()=>{
   if(rollDay()){if(!busy())renderAll();return}
   tickRun(false);
   const m=Math.floor(Date.now()/6e4);
+  if(++pullN%30===0)pullSync();
   if(m!==lastMin){lastMin=m;backupIfDue();if(!busy()&&$('#ed').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('input,textarea')))renderTodo()}
 },1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;backupIfDue();rollDay();if(!busy())renderAll();if(S.run.on){wl=null;keepAwake(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(syncOn()&&dirty())pushSync();return}pullSync();backupIfDue();rollDay();if(!busy())renderAll();if(S.run.on){wl=null;keepAwake(true)}});
 }
 </script>
 </body>

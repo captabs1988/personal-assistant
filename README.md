@@ -63,7 +63,7 @@ A rough and tough, one-thumb app for a busy office day. Talk, keep the good bits
 
 ## Owner tab
 
-- Build a daily briefing for the owner: add points with a tag (Plumbing, Kayana, Waste management, anything), paste points from another AI as `Tag | point`, or use **Send to owner** when editing a Briefings card.
+- Build a daily briefing for the owner: add points with a tag (Plumbing, Kayana, Waste management, anything), paste points from another AI as `Tag | point` (for an earlier day: `24 Nov | 20:53 | Tag | point`, and the point keeps that date and time), or use **Send to owner** when editing a Briefings card.
 - **Publish to owner** sends the points to a private owner page hosted by Google. The owner can filter by month, date (dropdown or calendar) and tag, and search.
 - The owner never sees the rest of the app.
 - Sent points can be edited (republished) or removed from the owner page.

@@ -162,6 +162,8 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .opd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px 8px 12px;margin:0 0 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
 .opd .tagin{max-width:220px;min-height:38px;font-weight:700}
 .opd .txt{grid-column:1/-1}
+.opd .odt{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.opd .odt .in{min-height:36px;width:auto;flex:none;font-size:15px;color:var(--mute);font-weight:600}
 .osr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}
 .osr .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .osr .h small{color:var(--mute);font-variant-numeric:tabular-nums}
@@ -228,8 +230,8 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div id="ownDrafts"></div>
     <div class="addrow"><input class="in tagin" id="ownTag" list="tagList" placeholder="Tag" aria-label="Tag" autocomplete="off"><input class="in" id="ownText" placeholder="Add a point" aria-label="Point" autocomplete="off"><button class="btn pri" id="ownAdd">Add</button></div>
     <details class="box" id="ownPasteBox"><summary>Paste points from another AI</summary>
-      <textarea class="pastebox" id="ownPaste" rows="6" placeholder="One point per line. Put the tag first, then a bar, e.g.&#10;Plumbing | Engineer cleared the downstairs drain&#10;Kayana | Kiosk orders now go to the right vendor"></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn pri" id="ownPasteGo">Add points</button><span class="note">Lines without a tag get the tag typed above, or General</span></div>
+      <textarea class="pastebox" id="ownPaste" rows="6" placeholder="One point per line. Tag first, then a bar, e.g.&#10;Plumbing | Engineer cleared the downstairs drain&#10;For an earlier day, put the date and time first:&#10;24 Nov | 20:53 | Waste | Food waste bins are full"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="ownPasteGo">Add points</button><span class="note">Lines without a tag get the tag typed above, or General. A date and time at the start are kept</span></div>
     </details>
     <button class="btn go wide" id="ownPublish">Publish to owner</button>
     <div id="ownSent"></div>
@@ -1036,21 +1038,35 @@ async function api(action,extra){
 }
 function addTagName(t){t=(t||'').trim().slice(0,24);if(t&&!S.tags.some(g=>g.toLowerCase()===t.toLowerCase()))S.tags=[t].concat(S.tags).slice(0,30);return t}
 const tagCol=t=>{const P=['#d4374a','#e07b12','#b8860b','#23914f','#2f6fdb','#7c4ddb','#0e8789','#c23b8f'];let x=0;for(const c of t)x=(x*31+c.charCodeAt(0))>>>0;return P[x%P.length]};
+const MONS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function cellDate(s){ // "2026-11-24", "24/11/2026", "24/11", "24 Nov", "Tue 24 Nov 2026" -> "2026-11-24", else ""
+  s=String(s||'').trim();let m,y=0,mo=0,d=0;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))){y=+m[1];mo=+m[2];d=+m[3]}
+  else if((m=s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/))||(m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/))){d=+m[1];mo=+m[2];y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):0}
+  else if((m=s.match(/^(?:[a-z]{3,9},?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\.?,?(?:\s+(\d{4}))?$/i))){d=+m[1];mo=MONS.indexOf(m[2].slice(0,3).toLowerCase())+1;y=m[3]?+m[3]:0}
+  if(!mo||!d)return '';
+  if(!y){const n=new Date();y=n.getFullYear();if(new Date(y,mo-1,d)-n>2*864e5)y--} // no year: the most recent one
+  const t=new Date(y,mo-1,d);
+  return t.getMonth()===mo-1&&t.getDate()===d?ymd(t):'';
+}
+function cellTime(s){const m=String(s||'').trim().match(/^(\d{1,2})[:.](\d\d)$/);return m&&+m[1]<24&&+m[2]<60?pad(+m[1])+':'+m[2]:''}
 function parseOwner(txt,def){
   const out=[];let first=true;
   for(const raw of txt.replace(/\r/g,'').split('\n')){
     let l=raw.trim();if(!l||/^[\s|:\-+=_]+$/.test(l))continue;
     l=l.replace(BULLET,'').replace(/[*_~`]+/g,'').trim();
-    let tag='',text=l,m;
+    let tag='',text=l,m,date='',time='';
     if(l.includes('\t')||l.split('|').length>2){
       const c=l.replace(/^\||\|$/g,'').split(/\t|\|/).map(x=>x.trim()).filter(Boolean);
       if(first&&c.some(x=>/^(tag|tags|category|area|issue|topic|point|points|update|note|notes)$/i.test(x))){first=false;continue}
+      if(c.length>=2&&(date=cellDate(c[0])))c.shift();
+      if(c.length>=2&&(time=cellTime(c[0])))c.shift();
       if(c.length>=2){tag=c[0];text=c.slice(1).join(' · ')}else text=c[0]||'';
-    }else if((m=l.match(/^([^|]{1,30}?)\s*\|\s*(.+)$/))){tag=m[1];text=m[2]}
+    }else if((m=l.match(/^([^|]{1,30}?)\s*\|\s*(.+)$/))){tag=m[1];text=m[2];if((date=cellDate(tag)))tag=''}
     else if((m=l.match(/^\[([^\]]{1,30})\]\s*(.+)$/))){tag=m[1];text=m[2]}
     else if((m=l.match(/^#([\w-]{1,30})\s+(.+)$/))){tag=m[1].replace(/[-_]/g,' ');text=m[2]}
     first=false;text=text.trim();
-    if(text)out.push({id:uid(),tag:(tag.trim()||def||'General'),text});
+    if(text){const p={id:uid(),tag:(tag.trim()||def||'General'),text};if(date){p.date=date;p.time=time}out.push(p)}
   }
   return out;
 }
@@ -1066,10 +1082,10 @@ function renderOwner(){
   if(!$('#ownDate').value)$('#ownDate').value=today();
   badge('#tbOwn',S.ownDrafts.length);
   renderOwnerStatus();
-  $('#ownDrafts').innerHTML=S.ownDrafts.length?S.ownDrafts.map(p=>'<div class="opd" data-id="'+esc(p.id)+'"><input class="in tagin" data-f="tag" list="tagList" value="'+esc(p.tag)+'" aria-label="Tag" autocomplete="off"><button class="ic" data-a="del" aria-label="Remove point">'+ICX+'</button><textarea class="txt" data-f="text" rows="1" aria-label="Point">'+esc(p.text)+'</textarea></div>').join(''):'<p class="empty">No points yet for this briefing. Add one below, paste from another AI, or use "Send to owner" when editing a Briefings card.</p>';
+  $('#ownDrafts').innerHTML=S.ownDrafts.length?S.ownDrafts.map(p=>'<div class="opd" data-id="'+esc(p.id)+'">'+(p.date?'<div class="odt"><input type="date" class="in" data-f="date" value="'+esc(p.date)+'" aria-label="Date"><input type="time" class="in" data-f="time" value="'+esc(p.time||'')+'" aria-label="Time"></div>':'')+'<input class="in tagin" data-f="tag" list="tagList" value="'+esc(p.tag)+'" aria-label="Tag" autocomplete="off"><button class="ic" data-a="del" aria-label="Remove point">'+ICX+'</button><textarea class="txt" data-f="text" rows="1" aria-label="Point">'+esc(p.text)+'</textarea></div>').join(''):'<p class="empty">No points yet for this briefing. Add one below, paste from another AI, or use "Send to owner" when editing a Briefings card.</p>';
   document.querySelectorAll('#ownDrafts .txt').forEach(grow);
   const b=$('#ownPublish');b.hidden=!S.ownDrafts.length;b.textContent='Publish '+S.ownDrafts.length+(S.ownDrafts.length===1?' point':' points')+' to owner';
-  const sent=S.ownSent.slice().sort((a,b)=>a.date===b.date?(a.time<b.time?1:-1):(a.date<b.date?1:-1)).slice(0,80);
+  const sent=S.ownSent.slice().sort((a,b)=>a.date===b.date?(a.time<b.time?1:-1):(a.date<b.date?1:-1)).slice(0,200);
   let h='',last='';
   for(const p of sent){
     if(p.date!==last){h+='<p class="day">'+(p.date===today()?'Today':esc(fmtD(parseYmd(p.date).getTime())))+'</p>';last=p.date}
@@ -1089,12 +1105,14 @@ $('#ownPasteGo').onclick=()=>{
   if(!pts.length)return toast('Paste some points first');
   pts.forEach(p=>{p.tag=addTagName(p.tag)||'General'});
   S.ownDrafts=S.ownDrafts.concat(pts);$('#ownPaste').value='';$('#ownPasteBox').open=false;save();renderOwner();
-  toast(pts.length+(pts.length===1?' point':' points')+' added. Check the tags, then publish');
+  {const ds=pts.filter(p=>p.date).map(p=>p.date).sort();toast(pts.length+(pts.length===1?' point':' points')+' added'+(ds.length?' ('+fmtD(parseYmd(ds[0]).getTime())+(ds[0]!==ds[ds.length-1]?' to '+fmtD(parseYmd(ds[ds.length-1]).getTime()):'')+')':'')+'. Check them, then publish')}
 };
 $('#ownDrafts').addEventListener('input',e=>{
   const r=e.target.closest('.opd'),p=r&&S.ownDrafts.find(x=>x.id===r.dataset.id);if(!p)return;
   if(e.target.dataset.f==='text'){p.text=e.target.value;grow(e.target)}
   if(e.target.dataset.f==='tag')p.tag=e.target.value;
+  if(e.target.dataset.f==='date'){if(/^\d{4}-\d\d-\d\d$/.test(e.target.value))p.date=e.target.value}
+  if(e.target.dataset.f==='time')p.time=e.target.value;
   save();
 });
 $('#ownDrafts').addEventListener('change',e=>{if(e.target.dataset.f==='tag'){addTagName(e.target.value);save()}});
@@ -1107,7 +1125,7 @@ $('#ownPublish').onclick=async()=>{
   if(!connected())return inClaude()?toast('Publishing works in the GitHub version'):(openMenu(),toast('Connect Google first'));
   const b=$('#ownPublish');b.disabled=true;b.textContent='Publishing...';
   const now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes()),date=$('#ownDate').value||today();
-  const payload=pts.map(p=>({id:p.id,date:p.date||date,time:p.time||time,tag:(p.tag||'General').trim()||'General',text:p.text.trim()}));
+  const payload=pts.map(p=>({id:p.id,date:p.date||date,time:p.date?(p.time||''):(p.time||time),tag:(p.tag||'General').trim()||'General',text:p.text.trim()}));
   try{
     await api('publish',{points:payload});
     const ids=new Set(payload.map(x=>x.id));

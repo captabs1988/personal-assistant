@@ -18,19 +18,24 @@
 
 The key stays inside your Google script. It is never in the app or on GitHub.
 
-## Edit updates on the owner page (PIN)
+## Post and edit on the owner page (password)
 
-1. Apps Script > Project Settings (cog) > Script Properties > Add property: `EDIT_PIN` = a PIN only you know (6 digits or more). Save.
+1. Apps Script > Project Settings (cog) > Script Properties: `EDIT_PIN` = the password. Save. The password is only kept there, never in this repo.
 2. Deploy > Manage deployments > pencil > Version: New version > Deploy.
-3. Open the owner link. Tap **Edit** at the top right and enter the PIN.
-4. Each update now has **Edit** and **Delete**, and there is **+ Add an update**. In Edit you can change the date, time, tag (tap one or type a new one) and the words.
-5. Tap **Done** when finished. Five wrong PINs lock editing for 15 minutes. Owners without the PIN can only read.
+3. Open the owner link. **Post an update** is at the top. Enter the password once.
+   - **Tap to talk**: say one update or several. With an AI key set, the wording is tidied and split for you.
+   - Or type, or paste from ChatGPT. Each line is one update. It understands `Tag | update`, `Tag: update`, bullets, numbers, headings and tables. A date and time at the start of a line are kept.
+   - Check the list. Tap a tag to change it, or x to remove one. Then tap **Post**. **Undo** takes the last post down.
+   - **For another day** posts with an earlier date and time.
+4. **Edit** at the top right (same password) puts Edit and Delete on every update. Tap **Done** when finished.
+
+Five wrong passwords lock posting and editing for 15 minutes. Without the password people can only read. To change it, edit `EDIT_PIN`. No new deploy is needed for that.
 
 The app's Owner tab picks up these changes the next time you open it.
 
 ## A shorter owner link
 
-The Google link cannot be made shorter by Google. Use a free link shortener such as TinyURL with an alias that is hard to guess (not just "terminalkingston"). Anyone with the short link can read the updates, but only you can edit them (PIN).
+The Google link cannot be made shorter by Google. Use a free link shortener such as TinyURL with an alias that is hard to guess (not just "terminalkingston"). Anyone with the short link can read the updates, but only people with the password can post or edit.
 
 ## Use it on your phone, iPad and laptop
 

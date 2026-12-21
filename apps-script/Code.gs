@@ -14,7 +14,7 @@
  *
  * Editing on the owner page (optional):
  * 7. Project Settings > Script Properties > Add property: EDIT_PIN = a PIN only you know (6 digits or more is best).
- *    An Edit button then shows on the owner page. With the PIN you can edit, delete and add updates and make new tags.
+ *    "Post an update" (talk, type or paste) and Edit then show on the owner page. Both ask for the PIN.
  *    5 wrong PINs lock editing for 15 minutes.
  *
  * Updating this code later: paste, Save, then Deploy > Manage deployments > pencil > Version: New version > Deploy.
@@ -138,7 +138,7 @@ function polish_(note, tags) {
     const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { 'x-api-key': ak, 'anthropic-version': '2023-06-01' },
-      payload: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 800, system: sys, messages: [{ role: 'user', content: note }] })
+      payload: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 4000, system: sys, messages: [{ role: 'user', content: note }] })
     });
     if (r.getResponseCode() !== 200) throw new Error('Claude API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
     const j = JSON.parse(r.getContentText());
@@ -187,6 +187,7 @@ function doGet(e) {
     .replace('__DATA__', function () { return data; })
     .replace('__KEY__', function () { return JSON.stringify(k); })
     .replace('__EDIT__', function () { return p.getProperty('EDIT_PIN') ? 'true' : 'false'; })
+    .replace('__AI__', function () { return p.getProperty('ANTHROPIC_KEY') || p.getProperty('OPENAI_KEY') ? 'true' : 'false'; })
     .replace(/__VENUE__/g, function () { return VENUE; });
   return HtmlService.createHtmlOutput(html)
     .setTitle(VENUE + ' updates')
@@ -207,10 +208,10 @@ function editOk_(k, pin) {
   if (!want) throw new Error('Editing is switched off');
   const cache = CacheService.getScriptCache();
   const fails = +(cache.get('pinFails') || 0);
-  if (fails >= 5) throw new Error('Too many wrong PINs. Try again in 15 minutes');
+  if (fails >= 5) throw new Error('Too many wrong passwords. Try again in 15 minutes');
   if (String(pin || '') !== want) {
     cache.put('pinFails', String(fails + 1), 900);
-    throw new Error(fails + 1 >= 5 ? 'Too many wrong PINs. Try again in 15 minutes' : 'Wrong PIN');
+    throw new Error(fails + 1 >= 5 ? 'Too many wrong passwords. Try again in 15 minutes' : 'Wrong password');
   }
   cache.remove('pinFails');
 }
@@ -234,10 +235,41 @@ function ownerSave(k, pin, pt) {
   return { rows: rows_(), at: Date.now() };
 }
 
-/** Deletes one update from the owner page. */
+/** Posts one or many updates from the box at the top of the owner page. */
+function ownerPost(k, pin, pts) {
+  editOk_(k, pin);
+  pts = (Array.isArray(pts) ? pts : []).filter(function (pt) { return pt && String(pt.text || '').trim(); });
+  if (!pts.length) throw new Error('Write the update first');
+  if (pts.length > 200) throw new Error('That is ' + pts.length + ' updates. Post up to 200 at a time');
+  const base = 'w' + Date.now().toString(36);
+  const clean = pts.map(function (pt, i) {
+    return {
+      id: /^[\w-]{1,40}$/.test(String(pt.id || '')) ? String(pt.id) : base + '-' + i,
+      date: pt.date, time: pt.time, tag: String(pt.tag || '').trim() || 'General', text: String(pt.text).trim()
+    };
+  });
+  locked_(function () { upsert_(clean); });
+  return { rows: rows_(), at: Date.now(), ids: clean.map(function (x) { return x.id; }) };
+}
+
+/** AI wording for the box at the top. Nothing is posted here: the page shows the result first. */
+function ownerTidy(k, pin, text) {
+  editOk_(k, pin);
+  const note = String(text || '').trim();
+  if (!note) throw new Error('Write or say something first');
+  if (note.length > 8000) throw new Error('Too long to tidy in one go. Try half of it');
+  const tags = [];
+  rows_().forEach(function (r) { if (tags.indexOf(r.tag) < 0) tags.push(r.tag); });
+  let pts = null;
+  try { pts = polish_(note, tags); } catch (err) { console.error(err); }
+  if (!pts) throw new Error('AI wording did not work just now. You can still post your own words');
+  return { points: pts };
+}
+
+/** Deletes one update, or a list of them, from the owner page. */
 function ownerRemove(k, pin, id) {
   editOk_(k, pin);
-  locked_(function () { del_([String(id || '')]); });
+  locked_(function () { del_([].concat(id || [])); });
   return { rows: rows_(), at: Date.now() };
 }
 
@@ -410,10 +442,35 @@ input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);backg
 .eb button{min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--soft);font-weight:700;padding:0 14px}
 .eb .del{color:#b42318}
 .eb .del.armed{background:#b42318;color:#fff;border-color:#b42318}
-.addb{width:100%;min-height:46px;margin:0 0 12px;border-radius:12px;border:0;background:var(--rail);color:#fff;font-weight:700;font-size:17px}
-.mask{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.post{max-width:1180px;margin:auto;padding:14px max(3vw,16px) 4px}
+.post[hidden],.post [hidden]{display:none}
+.popen{width:100%;min-height:60px;border-radius:14px;border:0;background:var(--ok);color:#fff;font-weight:700;font-size:20px;padding:8px 16px;line-height:1.2}
+.popen small{display:block;font-size:14px;font-weight:600}
+.pbox{background:var(--card);border:2px solid var(--ok);border-radius:14px;padding:14px;display:grid;gap:10px}
+.phd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phd h2{font-size:25px}
+.pbox button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700;padding:0 14px}
+.pbox .talk{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;font-size:19px;background:var(--rail);border-color:var(--rail);color:#fff}
+.pbox .talk svg{width:24px;height:24px;flex:none}
+.pbox .talk[aria-pressed=true]{background:#b42318;border-color:#b42318}
+.pst{margin:0;color:var(--mute);font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.pst:empty{display:none}
+.pbox textarea,.pbox input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:17px/1.45 Barlow,sans-serif}
+.pbox textarea{min-height:124px;max-height:46vh;resize:vertical}
+.pbox input{min-height:44px;font-size:16px}
+.prow{display:flex;flex-wrap:wrap;gap:8px}
+.pbox .pgo{min-height:56px;font-size:20px;background:var(--ok);border-color:var(--ok);color:#fff}
+.pbox .pgo:disabled{opacity:.5;cursor:default}
+.plist{display:grid;gap:8px;max-height:52vh;overflow:auto}
+.pi{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 8px;align-items:start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 8px 10px 12px}
+.pi .b{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px}
+.pi .b span{color:var(--mute);font-weight:600;font-size:14px}
+.pbox .pi .ptag{min-height:36px;border-radius:99px;background:var(--c);border-color:var(--c);color:#fff;font-size:15px}
+.pbox .pi .px{padding:0;width:44px;background:none;border-color:transparent;font-size:24px;line-height:1;color:var(--mute)}
+.pi p{grid-column:1/-1;margin:0;overflow-wrap:anywhere}
+.mask{position:fixed;inset:0;background:#0009;display:none;align-items:flex-start;justify-content:center;z-index:20;padding:max(12px,6vh) 12px 12px}
 .mask.on{display:flex}
-.sheet{background:var(--card);border-radius:16px;padding:16px;width:min(560px,100%);display:grid;gap:10px;max-height:92vh;overflow:auto}
+.sheet{background:var(--card);border-radius:16px;padding:16px;width:min(560px,100%);display:grid;gap:10px;max-height:88vh;overflow:auto}
 .sheet h3{font-size:25px}
 .sheet label{display:grid;gap:4px;font-weight:600;color:var(--mute);font-size:14px}
 .sheet input,.sheet textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:16px Barlow,sans-serif}
@@ -437,6 +494,22 @@ input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);backg
 }
 </style></head><body>
 <header class="top"><div><div><h1>__VENUE__ updates</h1><p>From the site manager</p></div><span class="live" id="live"><i></i><span id="liveT">Live</span></span><button class="editb" id="editb" aria-pressed="false" hidden>Edit</button></div></header>
+<section class="post" id="post" aria-label="Post an update" hidden>
+  <button class="popen" id="pOpen">Post an update<small>Talk, type or paste. Password needed.</small></button>
+  <div class="pbox" id="pBox" hidden>
+    <div class="phd"><h2>Post updates</h2><button id="pClose">Close</button></div>
+    <button class="talk" id="talk" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="talkT">Tap to talk</span></button>
+    <p class="pst" id="pSt" role="status"></p>
+    <textarea id="pT" aria-label="Updates, one per line" placeholder="Or type here, or paste from ChatGPT.&#10;Each line is one update."></textarea>
+    <div class="prow"><button id="pAI" hidden>Tidy with AI</button><button id="pBack" hidden>Undo tidy</button><button id="pWhen" aria-expanded="false">For another day</button><button id="pClr">Clear</button></div>
+    <div class="two" id="pWhenB" hidden><input type="date" id="pD" aria-label="Date"><input type="time" id="pH" aria-label="Time"></div>
+    <div class="plist" id="pL"></div>
+    <p class="pst" id="pSkip"></p>
+    <p class="err" id="pErr" role="alert"></p>
+    <button class="pgo" id="pGo" disabled>Post update</button>
+    <div class="prow" id="pDone" hidden><p class="pst" id="pDoneT" style="flex:1;align-self:center"></p><button id="pUndo">Undo</button></div>
+  </div>
+</section>
 <div class="tagbar"><div id="tags"></div></div>
 <div class="wrap">
   <div>
@@ -452,13 +525,14 @@ input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);backg
   <main><div class="sum"><h2 id="title">All updates</h2><span id="count"></span></div><div id="list"></div></main>
 </div>
 <div class="mask" id="mask">
-  <div class="sheet" id="pinS"><h3>Enter your PIN</h3><input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><div class="acts"><button id="pinNo">Cancel</button><button class="go" id="pinGo">Unlock</button></div></div>
+  <div class="sheet" id="pinS"><h3>Enter the password</h3><input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="Password"><p class="err" id="pinErr"></p><div class="acts"><button id="pinNo">Cancel</button><button class="go" id="pinGo">Unlock</button></div></div>
   <div class="sheet" id="formS"><h3 id="fT">Edit update</h3><div class="two"><label>Date<input type="date" id="fD"></label><label>Time<input type="time" id="fH"></label></div><label>Tag: tap one, or type a new one<input id="fG" autocomplete="off" maxlength="40"></label><div class="tchips" id="fC"></div><label>Update<textarea id="fX"></textarea></label><p class="err" id="fErr"></p><div class="acts"><button id="fNo">Cancel</button><button class="go" id="fGo">Save</button></div></div>
+  <div class="sheet" id="tagS"><h3>Pick a tag</h3><div class="tchips" id="tC"></div><label>Or type a new one<input id="tN" autocomplete="off" maxlength="40"></label><div class="acts"><button id="tNo">Cancel</button><button id="tAll">Use for all</button><button class="go" id="tGo">Use</button></div></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (function(){
-var DATA=__DATA__,KEY=__KEY__,EDIT=__EDIT__,pin='',editing=false,cur=null;
+var DATA=__DATA__,KEY=__KEY__,EDIT=__EDIT__,AI=__AI__,pin='',editing=false,cur=null,pinNext=null;
 var PAL=['#d4374a','#e07b12','#b8860b','#23914f','#2f6fdb','#7c4ddb','#0e8789','#c23b8f'];
 var TIMES=[['all','All day'],['am','Morning'],['pm','Afternoon'],['eve','Evening']];
 var st={date:'',tag:'',time:'all',q:''},view=new Date(),lastVisit=0;
@@ -507,9 +581,8 @@ function render(){
   $('#title').textContent=st.date?dayName(st.date):(st.tag?st.tag:'All updates');
   $('#count').textContent=rows.length+(rows.length===1?' update':' updates')+(st.time!=='all'?' · '+tl:'')+(st.tag&&st.date?' · '+st.tag:'');
   $('#tglT').textContent='Date and time: '+(st.date?shortDay(st.date):'all days')+(st.time!=='all'?', '+tl.toLowerCase():'');
-  var add=editing?'<button class="addb" data-e="add">+ Add an update</button>':'';
-  if(!rows.length){$('#list').innerHTML=add+'<p class="empty">'+(DATA.length?'Nothing matches. Pick another day, time or tag, or tap Show everything.':'No updates yet. They will appear here as soon as they are posted.')+'</p>';return}
-  var h=add,lastM='';
+  if(!rows.length){$('#list').innerHTML='<p class="empty">'+(DATA.length?'Nothing matches. Pick another day, time or tag, or tap Show everything.':'No updates yet. They will appear here as soon as they are posted.')+'</p>';return}
+  var h='',lastM='';
   days.forEach(function(d){
     var m=d.slice(0,7);if(!st.date&&m!==lastM){h+='<p class="mon">'+esc(pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'}))+'</p>';lastM=m}
     h+='<section class="dsec"><h3>'+esc(dayName(d))+'</h3>'+rows.filter(function(x){return x.date===d}).map(function(x){
@@ -531,15 +604,16 @@ $('#tgl').onclick=function(){var s=$('#side');s.classList.toggle('open');this.se
 function hasRun(){return !!(window.google&&google.script&&google.script.run)}
 function msg(e){return String(e&&e.message||e).replace(/^(Exception|Error):\s*/,'')}
 function toast(t){var e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2800)}
-function openS(id){$('#mask').className='mask on';$('#pinS').style.display=id==='pinS'?'grid':'none';$('#formS').style.display=id==='formS'?'grid':'none'}
+function openS(id){$('#mask').className='mask on';['pinS','formS','tagS'].forEach(function(x){$('#'+x).style.display=x===id?'grid':'none'})}
+function askPin(next){pinNext=next;$('#pin').value='';$('#pinErr').textContent='';openS('pinS');setTimeout(function(){$('#pin').focus()},60)}
 function closeS(){$('#mask').className='mask';cur=null}
 function setEdit(on){editing=on;var b=$('#editb');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Done':'Edit';render()}
-function lockAgain(e){if(/PIN/.test(msg(e))){pin='';setEdit(false)}}
+function lockAgain(e){if(/password|switched off/i.test(msg(e))){pin='';setEdit(false)}}
 if(EDIT)$('#editb').hidden=false;
 $('#editb').onclick=function(){
   if(editing)return setEdit(false);
   if(pin)return setEdit(true);
-  $('#pin').value='';$('#pinErr').textContent='';openS('pinS');setTimeout(function(){$('#pin').focus()},60);
+  askPin(function(){setEdit(true);toast('Edit mode on')});
 };
 $('#pinNo').onclick=closeS;
 $('#pin').onkeydown=function(e){if(e.key==='Enter')$('#pinGo').click()};
@@ -547,16 +621,14 @@ $('#pinGo').onclick=function(){
   var v=$('#pin').value.trim(),b=this;if(!v)return;
   if(!hasRun()){$('#pinErr').textContent='Editing works on the live owner link only';return}
   b.disabled=true;
-  google.script.run.withSuccessHandler(function(){b.disabled=false;pin=v;closeS();setEdit(true);toast('Edit mode on')}).withFailureHandler(function(e){b.disabled=false;$('#pinErr').textContent=msg(e)}).ownerPin(KEY,v);
+  google.script.run.withSuccessHandler(function(){b.disabled=false;pin=v;closeS();if(pinNext)pinNext()}).withFailureHandler(function(e){b.disabled=false;$('#pinErr').textContent=msg(e)}).ownerPin(KEY,v);
 };
 function chips(){
   var all={},v=$('#fG').value.trim().toLowerCase();DATA.forEach(function(d){all[d.tag]=1});
   $('#fC').innerHTML=Object.keys(all).sort().map(function(t){return '<button type="button" data-t="'+esc(t)+'" style="--c:'+col(t)+'" aria-pressed="'+(t.toLowerCase()===v)+'">'+esc(t)+'</button>'}).join('');
 }
 function openForm(x){
-  var t=new Date();
-  cur=x||{id:'',date:st.date||ymd(t),time:pad(t.getHours())+':'+pad(t.getMinutes()),tag:st.tag||'',text:''};
-  $('#fT').textContent=x?'Edit update':'New update';
+  cur=x;
   $('#fD').value=cur.date;$('#fH').value=cur.time||'';$('#fG').value=cur.tag||'';$('#fX').value=cur.text||'';$('#fErr').textContent='';
   chips();openS('formS');
 }
@@ -575,13 +647,201 @@ $('#fGo').onclick=function(){
 };
 $('#list').onclick=function(e){
   var b=e.target.closest('[data-e]');if(!b||!editing)return;
-  var a=b.getAttribute('data-e');if(a==='add')return openForm(null);
+  var a=b.getAttribute('data-e');
   var row=b.closest('[data-id]'),id=row&&row.getAttribute('data-id'),x=DATA.filter(function(d){return d.id===id})[0];if(!x)return;
   if(a==='edit')return openForm(x);
   if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap again to delete';setTimeout(function(){if(b.isConnected){b.classList.remove('armed');b.textContent='Delete'}},3500);return}
   b.disabled=true;
   google.script.run.withSuccessHandler(function(r){DATA=r.rows||[];render();toast('Deleted')}).withFailureHandler(function(err){b.disabled=false;toast(msg(err));lockAgain(err)}).ownerRemove(KEY,pin,id);
 };
+/* ---------- the post box at the top: talk, type or paste, one update or many ---------- */
+var P={list:[],skip:[],ov:{},before:null,batch:'',last:[],busy:false,ti:-1};
+var MONS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+var BUL=/^(?:[-*+>–](?=\s)|[•·▪▫◦‣►▶→●○]|\[[ xX✓]?\](?=\s)|[☐☑✅✔]️?|\(?\d{1,3}[.)](?=\s)|\(?[a-zA-Z][.)](?=\s))\s*/u;
+var HEADC=/^(tags?|category|area|issue|topic|points?|updates?|notes?|date|day|time|details?|description|#|no\.?|text)$/i;
+/* words that point to a tag when the line has none. The first name already used on the page wins */
+var RULES=[
+  [/\b(fire|sprinkler|extinguisher|evacuation)\b/i,['Fire safety']],
+  [/\b(thames water|water supply|water meter|booster|no water|water (?:is |was |went )?(?:off|cut))\b/i,['Water supply']],
+  [/\b(kayana|kiosks?|tills?|receipts?|printers?|split payment)\b/i,['Kayana']],
+  [/\b(leak\w*|pipes?|drain\w*|boilers?|taps?|grease trap|plumb\w*|sink|brigel|blocked)\b/i,['Plumbing']],
+  [/\b(bins?|waste|rubbish|recycling|callum|cardboard)\b/i,['Waste','Waste management']],
+  [/\b(cctv|cameras?|alarm|keys?|verisure|stolen|theft|locked)\b/i,['Security']],
+  [/\b(council|inspector|hygiene rating|environmental health)\b/i,['Council']],
+  [/\b(clean\w*|mop\w*|toilets?|spill\w*)\b/i,['Cleaning']],
+  [/\b(instagram|posters?|reviews?|social media|promo\w*|discounts?|flyers?|christmas tree)\b/i,['Marketing']],
+  [/\b(gig|event|music|salsa|football|party|booking)\b/i,['Events']],
+  [/\b(licen[sc]\w*)\b/i,['Licensing']],
+  [/\b(staff|rota|shift|late|sick|trainee)\b/i,['Staffing','Operations']],
+  [/\b(ordered|deliver\w*|supplies|stock|till rolls?|parcel)\b/i,['Supplies']],
+  [/\b(vendors?|sai smash|braai diba|wild pitt?a|little watan|sweet spot|biryani addict|rana)\b/i,['Vendors']],
+  [/\b(footfall|busy|quiet|opened|closed|opening|closing)\b/i,['Operations']]
+];
+function known(t){var l=String(t).trim().toLowerCase(),r='';DATA.forEach(function(d){if(d.tag.toLowerCase()===l)r=d.tag});return r}
+function ruleName(t){var l=String(t).trim().toLowerCase(),r='';RULES.forEach(function(x){x[1].forEach(function(n){if(n.toLowerCase()===l)r=n})});return r}
+function plain(s){return s.replace(/\*\*|__|\x60+/g,'').replace(/^\*(?=\S)|\*$/g,'').trim()}
+function fixTag(t){t=plain(t).replace(BUL,'').replace(/^[#\s]+|[:\s]+$/g,'').slice(0,40);return known(t)||ruleName(t)||(t?t.charAt(0).toUpperCase()+t.slice(1):'')}
+function guess(x){
+  for(var i=0;i<RULES.length;i++)if(RULES[i][0].test(x)){for(var j=0;j<RULES[i][1].length;j++){var k=known(RULES[i][1][j]);if(k)return k}return RULES[i][1][0]}
+  return 'General';
+}
+function shortName(h){return h.length<=30&&h.split(/\s+/).length<=4&&!/[.!?,;|\d]/.test(h)}
+function cellDate(s){
+  s=String(s||'').trim();var m,y=0,mo=0,d=0;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))){y=+m[1];mo=+m[2];d=+m[3]}
+  else if((m=s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/))){d=+m[1];mo=+m[2];y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):0}
+  else if((m=s.match(/^(?:[a-z]{3,9},?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\.?,?(?:\s+(\d{4}))?$/i))){d=+m[1];mo=MONS.indexOf(m[2].slice(0,3).toLowerCase())+1;y=m[3]?+m[3]:0}
+  if(!mo||!d)return '';
+  if(!y){var n=new Date();y=n.getFullYear();if(new Date(y,mo-1,d)-n>2*864e5)y--}
+  var t=new Date(y,mo-1,d);
+  return t.getMonth()===mo-1&&t.getDate()===d?ymd(t):'';
+}
+function cellTime(s){var m=String(s||'').trim().match(/^(\d{1,2})[:.](\d\d)$/);return m&&+m[1]<24&&+m[2]<60?pad(+m[1])+':'+m[2]:''}
+function readBox(txt){
+  var out=[],skip=[],cTag='',cDate='',first=true;
+  txt.replace(/\r/g,'').split('\n').forEach(function(raw,ln){
+    var l=raw.trim();if(!l||/^[\s|:\-+=_*#]+$/.test(l)||/^\x60{3}/.test(l))return;
+    var m,h,tag='',text='',date='',time='';
+    if((m=l.match(/^#{1,6}\s+(.+)$/))){
+      h=plain(m[1]).replace(BUL,'').replace(/:$/,'');
+      if(cellDate(h)){cDate=cellDate(h);cTag=''}else if(shortName(h)&&!/briefing|updates?$|report|summary/i.test(h))cTag=fixTag(h);else{cTag='';skip.push(h)}
+      return;
+    }
+    var nb=l.replace(BUL,'');
+    if((m=nb.match(/^\*\*([^*]+)\*\*:?$/))||(m=plain(nb).match(/^([^|]{2,30}):$/))){
+      h=m[1].replace(/:$/,'').trim();
+      if(cellDate(h)){cDate=cellDate(h);cTag='';return}
+      if(shortName(h)){if(/briefing|updates?$|report|summary/i.test(h)){cTag='';skip.push(h)}else cTag=fixTag(h);return}
+    }
+    var p=plain(nb);
+    if(cellDate(p)){cDate=cellDate(p);cTag='';return}
+    if(/[\t|]/.test(p)){
+      var c=p.split(/[\t|]/).map(function(x){return x.trim()}).filter(Boolean);
+      if(first&&c.length>1&&c.every(function(x){return HEADC.test(x)})){first=false;return}
+      if(c.length>2&&/^\d{1,3}\.?$/.test(c[0]))c.shift();
+      if(c.length>1&&(date=cellDate(c[0])))c.shift();
+      if(c.length>1&&(time=cellTime(c[0])))c.shift();
+      if(c.length>1&&c[0].length>40&&c[c.length-1].length<=30){tag=c.pop();text=c.join(' · ')}
+      else if(c.length>1&&c[0].length<=40){tag=c.shift();text=c.join(' · ')}
+      else text=c.join(' · ');
+    }else if((m=nb.match(/^\*\*([^*]{1,30}?)(?::\s*\*\*|\*\*\s*[:–—-])\s*(.+)$/))){tag=m[1];text=plain(m[2])}
+    else if((m=p.match(/^\[([^\]]{2,30})\]\s*(.+)$/))||(m=p.match(/^#([A-Za-z][\w-]{1,29})\s+(.+)$/))){tag=m[1].replace(/[-_]/g,' ');text=m[2]}
+    else if((m=p.match(/^([A-Za-z][A-Za-z &\/]{1,28}?):\s+(.+)$/))&&(known(m[1])||ruleName(m[1]))){tag=m[1];text=m[2]}
+    else text=p;
+    first=false;text=text.replace(BUL,'').trim();if(!text)return;
+    text=text.charAt(0).toUpperCase()+text.slice(1);if(tag)cTag='';
+    out.push({ln:ln,tag:P.ov[text]||fixTag(tag)||cTag||guess(text),text:text,date:date||cDate,time:time});
+  });
+  return {list:out,skip:skip};
+}
+function n2(n,w){return n+' '+w+(n===1?'':'s')}
+function drawBox(){
+  var r=readBox($('#pT').value);P.list=r.list;P.skip=r.skip;
+  $('#pL').innerHTML=P.list.map(function(x,i){
+    return '<div class="pi"><div class="b"><button class="ptag" data-g="'+i+'" style="--c:'+col(x.tag)+'" aria-label="Tag: '+esc(x.tag)+'. Tap to change">'+esc(x.tag)+' ▾</button>'+(x.date?'<span>'+esc(shortDay(x.date))+(x.time?', '+esc(x.time):'')+'</span>':'')+'</div><button class="px" data-x="'+i+'" aria-label="Remove this update">×</button><p>'+esc(x.text)+'</p></div>';
+  }).join('');
+  $('#pSkip').textContent=r.skip.length?'Title left out: '+r.skip.join(', '):'';
+  if(!P.busy){$('#pGo').disabled=!P.list.length;$('#pGo').textContent=P.list.length>1?'Post '+P.list.length+' updates':'Post update'}
+  $('#pAI').hidden=!AI||!P.list.length||P.list.some(function(x){return x.date});
+  $('#pClr').hidden=!$('#pT').value;
+  $('#pBack').hidden=P.before===null;
+}
+function keepDraft(){try{localStorage.setItem('owDraft',$('#pT').value)}catch(e){}}
+function setBox(v){$('#pT').value=v;keepDraft();drawBox()}
+function say(t){$('#pSt').textContent=t||''}
+function addLine(t){var v=$('#pT').value.replace(/\s+$/,'');setBox(v?v+'\n'+t:t)}
+function openBox(){$('#pOpen').hidden=true;$('#pBox').hidden=false;drawBox()}
+$('#post').hidden=!EDIT;
+try{$('#pT').value=localStorage.getItem('owDraft')||''}catch(e){}
+$('#pOpen').onclick=function(){if(pin)openBox();else askPin(openBox)};
+$('#pClose').onclick=function(){stopTalk();$('#pBox').hidden=true;$('#pOpen').hidden=false};
+$('#pT').oninput=function(){P.before=null;P.batch='';$('#pErr').textContent='';$('#pDone').hidden=true;keepDraft();drawBox()};
+$('#pClr').onclick=function(){P.before=$('#pT').value;setBox('');P.ov={};say('');$('#pBack').textContent='Bring it back';$('#pT').focus()};
+$('#pBack').onclick=function(){var b=P.before;P.before=null;P.batch='';setBox(b||'');say('')};
+$('#pWhen').onclick=function(){
+  var on=$('#pWhenB').hidden,t=new Date();$('#pWhenB').hidden=!on;this.setAttribute('aria-expanded',String(on));this.textContent=on?'Post for now':'For another day';
+  if(on){$('#pD').value=st.date||ymd(t);$('#pH').value=pad(t.getHours())+':'+pad(t.getMinutes())}
+};
+$('#pL').onclick=function(e){
+  var g=e.target.closest('[data-g]'),x=e.target.closest('[data-x]');
+  if(x){var L=$('#pT').value.replace(/\r/g,'').split('\n');L.splice(P.list[+x.getAttribute('data-x')].ln,1);P.batch='';setBox(L.join('\n'))}
+  if(g){P.ti=+g.getAttribute('data-g');$('#tN').value='';drawTags();$('#tAll').hidden=P.list.length<2;openS('tagS')}
+};
+function drawTags(){
+  var all={},v=($('#tN').value.trim()||P.list[P.ti].tag).toLowerCase();DATA.concat(P.list).forEach(function(d){all[d.tag]=1});RULES.forEach(function(r){if(!r[1].some(known))all[r[1][0]]=1});
+  $('#tC').innerHTML=Object.keys(all).sort().map(function(t){return '<button type="button" data-t="'+esc(t)+'" style="--c:'+col(t)+'" aria-pressed="'+(t.toLowerCase()===v)+'">'+esc(t)+'</button>'}).join('');
+}
+function useTag(all){
+  var t=fixTag($('#tN').value||P.list[P.ti].tag);if(!t)return;
+  (all?P.list:[P.list[P.ti]]).forEach(function(x){P.ov[x.text]=t});P.batch='';closeS();drawBox();
+}
+$('#tC').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;$('#tN').value=b.getAttribute('data-t');drawTags()};
+$('#tN').oninput=drawTags;
+$('#tNo').onclick=closeS;$('#tGo').onclick=function(){useTag(false)};$('#tAll').onclick=function(){useTag(true)};
+/* AI wording. The result lands in the box to check. Nothing is posted by this */
+function tidy(part){
+  if(P.busy||!hasRun()||!part.trim())return;
+  P.busy=true;$('#pAI').disabled=true;$('#pGo').disabled=true;$('#pT').readOnly=true;say('Tidying the wording...');$('#pErr').textContent='';
+  function end(){P.busy=false;$('#pAI').disabled=false;$('#pT').readOnly=false}
+  google.script.run.withSuccessHandler(function(r){
+    var v=$('#pT').value,i=v.lastIndexOf(part),lines=(r.points||[]).map(function(x){return x.tag.replace(/\|/g,' ')+' | '+x.text.replace(/\s*\n\s*/g,' ')}).join('\n');
+    end();if(!lines||i<0){drawBox();return say('')}
+    P.before=v;P.batch='';$('#pBack').textContent='Undo tidy';setBox(v.slice(0,i)+lines+v.slice(i+part.length));say('Wording tidied. Check it below, then post.');
+  }).withFailureHandler(function(e){end();drawBox();say('');$('#pErr').textContent=msg(e);lockAgain(e)}).ownerTidy(KEY,pin,part);
+}
+$('#pAI').onclick=function(){tidy($('#pT').value)};
+/* talk */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,talking=false,heard='',part='',tId=0,hint=0;
+function joinUp(res){
+  var a=[];for(var i=0;i<res.length;i++){var t=res[i][0].transcript.trim();if(!t)continue;var q=a[a.length-1];if(q&&t.toLowerCase().indexOf(q.toLowerCase())===0)a[a.length-1]=t;else a.push(t)}
+  return a.join(' ');
+}
+function setTalk(on){talking=on;clearTimeout(hint);$('#talk').setAttribute('aria-pressed',String(on));$('#talkT').textContent=on?'Listening. Tap to stop':'Tap to talk'}
+function noMic(){setTalk(false);tId++;say('Talk is not available in this browser. Tap the box below, then the microphone on your keyboard.');$('#pT').focus()}
+function endTalk(){
+  var t=(heard+' '+part).replace(/\s+/g,' ').trim();heard=part='';tId++;setTalk(false);
+  if(!t)return say('I did not catch anything. Try again.');
+  t=t.charAt(0).toUpperCase()+t.slice(1);addLine(t);say('');
+  if(AI&&!P.list.some(function(x){return x.date}))tidy(t);
+}
+function startTalk(){
+  if(!SR)return noMic();
+  heard=part='';var my=++tId;$('#pErr').textContent='';$('#pDone').hidden=true;
+  rec=new SR();rec.lang='en-GB';rec.continuous=true;rec.interimResults=true;
+  rec.onstart=function(){clearTimeout(hint)};
+  rec.onresult=function(e){if(my!==tId)return;part=joinUp(e.results);say((heard+' '+part).trim())};
+  rec.onerror=function(e){if(my===tId&&/not-allowed|audio-capture|language-not-supported/.test(e.error))noMic()};
+  rec.onend=function(){if(my!==tId)return;heard=(heard+' '+part).trim();part='';if(talking){try{rec.start()}catch(x){endTalk()}}else endTalk()};
+  try{rec.start();setTalk(true);say('Say your update. You can say more than one.');hint=setTimeout(function(){if(talking&&!heard&&!part)say('Not working? Tap the box below, then the microphone on your keyboard.')},7000)}catch(x){noMic()}
+}
+function stopTalk(){
+  if(!talking)return;setTalk(false);var my=tId;try{rec.stop()}catch(x){}
+  setTimeout(function(){if(my===tId)endTalk()},1500);
+}
+$('#talk').onclick=function(){if(P.busy)return;if(talking)stopTalk();else startTalk()};
+/* post */
+$('#pGo').onclick=function(){
+  if(talking)return stopTalk();
+  if(P.busy||!P.list.length)return;
+  var long=P.list.filter(function(x){return x.text.length>2000})[0];
+  if(long){$('#pErr').textContent='One update is too long. Split it into shorter lines';return}
+  if(!hasRun()){$('#pErr').textContent='Posting works on the live owner link only';return}
+  var other=!$('#pWhenB').hidden&&$('#pD').value,t=new Date(),now=pad(t.getHours())+':'+pad(t.getMinutes()),n=P.list.length;
+  P.batch=P.batch||'w'+t.getTime().toString(36);
+  var pts=P.list.map(function(x,i){return {id:P.batch+'-'+i,date:x.date||other||ymd(t),time:x.date?x.time:other?$('#pH').value:now,tag:x.tag,text:x.text}});
+  P.busy=true;this.disabled=true;this.textContent='Posting...';$('#pT').readOnly=true;$('#pErr').textContent='';
+  google.script.run.withSuccessHandler(function(r){
+    P.busy=false;$('#pT').readOnly=false;P.last=r.ids||[];P.batch='';P.before=null;P.ov={};DATA=r.rows||[];
+    if(other)$('#pWhen').click();
+    st={date:'',tag:'',time:'all',q:''};$('#q').value='';setBox('');say('');render();
+    $('#pDoneT').textContent=n2(n,'update')+' posted at '+now+'. The owners see '+(n===1?'it':'them')+' now.';$('#pDone').hidden=false;$('#pUndo').hidden=!P.last.length;$('#pUndo').disabled=false;$('#post').scrollIntoView();
+  }).withFailureHandler(function(e){P.busy=false;$('#pT').readOnly=false;drawBox();$('#pErr').textContent=msg(e)+'. Nothing was lost, your text is still here.';lockAgain(e);if(!pin)askPin(function(){$('#pErr').textContent='';toast('Now tap Post again')})}).ownerPost(KEY,pin,pts);
+};
+$('#pUndo').onclick=function(){
+  var b=this,n=P.last.length;b.disabled=true;
+  google.script.run.withSuccessHandler(function(r){P.last=[];DATA=r.rows||[];render();b.hidden=true;$('#pDoneT').textContent=n2(n,'update')+' taken down.'}).withFailureHandler(function(e){b.disabled=false;$('#pErr').textContent=msg(e);lockAgain(e)}).ownerRemove(KEY,pin,P.last);
+};
+drawBox();
 function stamp(ok){var t=new Date();$('#live').className='live'+(ok?'':' off');$('#liveT').textContent=ok?'Live · updated '+pad(t.getHours())+':'+pad(t.getMinutes()):'Reconnecting...'}
 function refresh(){
   if(!(window.google&&google.script&&google.script.run))return;

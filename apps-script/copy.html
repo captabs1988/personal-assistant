@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Copy the Google script</title>
+<style>
+:root{color-scheme:light dark}
+body{font:18px/1.5 system-ui,sans-serif;max-width:560px;margin:auto;padding:24px 16px}
+h1{font-size:26px;line-height:1.2;margin:0 0 12px}
+button{width:100%;min-height:64px;border:0;border-radius:14px;background:#1f7a52;color:#fff;font:700 21px system-ui,sans-serif}
+button:disabled{opacity:.55}
+#s{font-weight:600;min-height:28px}
+li{margin:8px 0}
+textarea{width:100%;height:160px;font:12px monospace}
+</style></head><body>
+<h1>Copy the Google script</h1>
+<button id="b" disabled>Loading...</button>
+<p id="s" role="status"></p>
+<ol><li>Tap the green button.</li><li>In Apps Script, open <b>Code.gs</b>. Select everything and paste over it.</li><li>Tap <b>Save</b>.</li></ol>
+<textarea id="t" readonly hidden aria-label="Script"></textarea>
+<script>
+var code='',b=document.getElementById('b'),s=document.getElementById('s'),t=document.getElementById('t');
+function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(x){if(x.indexOf('function doGet')<0)throw 0;return x})}
+get('Code.gs').catch(function(){return get('https://raw.githubusercontent.com/captabs1988/personal-assistant/main/apps-script/Code.gs')})
+.then(function(x){code=x;b.disabled=false;b.textContent='Copy the script'})
+.catch(function(){b.textContent='Could not load';s.textContent='Check the internet and reload this page.'});
+b.onclick=function(){
+  function hand(){t.hidden=false;t.value=code;t.focus();t.select();s.textContent='Press and hold the box below, choose Select All, then Copy.'}
+  try{navigator.clipboard.writeText(code).then(function(){b.textContent='Copied';s.textContent='Copied '+code.split('\n').length+' lines. Now paste it into Code.gs.'},hand)}catch(e){hand()}
+};
+</script></body></html>

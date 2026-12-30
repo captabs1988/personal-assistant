@@ -350,13 +350,26 @@ function load(o){
   if(Array.isArray(o.tasks))return fromV1(o);
   return fresh();
 }
-let S=fresh(),canSave=true;
+let S=fresh(),canSave=true,mine='';
 try{
   const a=localStorage.getItem(KEY),b=localStorage.getItem('pa.v2'),c=localStorage.getItem('personal-assistant.v1');
+  mine=a||'';
   S=load(a?JSON.parse(a):b?JSON.parse(b):c?JSON.parse(c):null);
 }catch(e){canSave=false;S=fresh()}
-let sT;
-function persist(){clearTimeout(sT);sT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false}},150)}
+let sT=0;
+function writeNow(){clearTimeout(sT);sT=0;const t=JSON.stringify(S);try{localStorage.setItem(KEY,t);mine=t;canSave=true}catch(e){canSave=false}}
+function persist(){clearTimeout(sT);sT=setTimeout(writeNow,150)}
+/* The app can be open in two tabs. Each tab saves the whole list, so an old tab must first pick up
+   what the other one saved. Otherwise its next save would wipe it. */
+function catchUp(){
+  let t=null;try{t=localStorage.getItem(KEY)}catch(e){}
+  if(!t||t===mine||busy())return false;
+  let o;try{o=JSON.parse(t)}catch(e){return false}
+  if(sT&&(S.changedAt||0)>(o.changedAt||0))return false;   // this tab changed last and is about to save
+  clearTimeout(sT);sT=0;mine=t;S=load(o);
+  try{C=Object.assign(C,JSON.parse(localStorage.getItem(CKEY)||'{}'))}catch(e){}
+  renderAll();return true;
+}
 function save(){S.changedAt=Date.now();persist();if(typeof syncSoon==='function')syncSoon()}
 
 /* ---------- small helpers ---------- */
@@ -388,7 +401,7 @@ function toTop(arr,t,afterFirst){const a=arr.filter(x=>x!==t),o=a.filter(isOpen)
 function rollDay(){
   const T=today();if(S.day===T)return false;
   if(S.day){const lbl=fmtD(parseYmd(S.day).getTime());S.todo=S.todo.filter(t=>!t.done).map(t=>(t.carried=t.carried||lbl,t));S.run={on:false,cur:0,beeped:''}}
-  S.day=T;save();return true;
+  S.day=T;persist();return true;   // not save(): a new day is not a change by you, so it must not beat changes from your other devices
 }
 
 /* ---------- to-do schedule: 20 minute slots that shift to fit ---------- */
@@ -1298,14 +1311,19 @@ rollDay();renderAll();go(location.hash.slice(1));setTimeout(backupIfDue,4000);
 if(fromLink&&connected())api('ping').then(j=>{C.ai=!!j.ai;saveC();toast('This device is connected. Syncing...');startSync()}).catch(e=>toast('Link did not connect: '+e.message));
 else setTimeout(()=>{if(syncOn())pullSync()},1500);
 if(S.run.on)keepAwake(true);
+window.addEventListener('storage',e=>{if(e.key===KEY)catchUp()});
+window.addEventListener('focus',catchUp);
+window.addEventListener('pageshow',catchUp);
+window.addEventListener('pagehide',()=>{if(sT)writeNow()});
 setInterval(()=>{
+  catchUp();
   if(rollDay()){if(!busy())renderAll();return}
   tickRun(false);
   const m=Math.floor(Date.now()/6e4);
   if(++pullN%30===0)pullSync();
   if(m!==lastMin){lastMin=m;backupIfDue();if(!busy()&&$('#ed').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('input,textarea')))renderTodo()}
 },1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(syncOn()&&dirty())pushSync();return}pullSync();backupIfDue();rollDay();if(!busy())renderAll();if(S.run.on){wl=null;keepAwake(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sT)writeNow();if(syncOn()&&dirty())pushSync();return}catchUp();pullSync();backupIfDue();rollDay();if(!busy())renderAll();if(S.run.on){wl=null;keepAwake(true)}});
 }
 </script>
 </body>

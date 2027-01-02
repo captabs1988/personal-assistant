@@ -1272,7 +1272,7 @@ async function pullPics(){
   try{const j=await hq().call(['staff'],'pics');if(rev!==pmRev||JSON.stringify(j.m)===JSON.stringify(PM))return;PM=j.m;keepPM();[...new Set([...document.querySelectorAll('.opd,.osr')].map(c=>rootId(c.dataset.id)))].forEach(paintPics)}catch(e){}
 }
 function loadHQ(){
-  if(inClaude()||hq()||hqTry===1)return;hqTry=1;const s=document.createElement('script');s.src='/kingston-headquarters/hq.js?v=5';
+  if(inClaude()||hq()||hqTry===1)return;hqTry=1;const s=document.createElement('script');s.src='/kingston-headquarters/hq.js?v=6';
   s.onerror=()=>{hqTry=0;s.remove()};
   s.onload=async()=>{hqTry=2;let l=[];try{l=await pop('readonly',o=>o.getAll())||[]}catch(e){}
     l.filter(x=>!Q.some(f=>f.u===x.u)).sort((a,b)=>a.at-b.at).forEach(x=>{x.url=URL.createObjectURL(x.blob);Q.push(x)});

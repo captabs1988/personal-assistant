@@ -544,9 +544,9 @@ async function drain(){
   if(vBusy||!voiceOn())return;vBusy=true;
   try{
     for(let l=await voices();l.length;l=await voices()){
-      renderVoice(l);const v=l.sort((a,b)=>a.at-b.at)[0],k=hqKeys();let j;
-      try{j=await (await fetch(k.u,{method:'POST',body:JSON.stringify({a:'voice',c:k.staff,mime:v.mime,audio:await b64(v.buf)})})).json()}catch(e){throw new Error(navigator.onLine===false?'No internet':'Google did not answer')}
-      if(!j.ok)throw new Error(j.error==='nokey'?'The OpenAI key is missing in the Kingston HQ script':j.error==='code'?'Connect this phone again':j.error);
+      renderVoice(l);const v=l.sort((a,b)=>a.at-b.at)[0];let j;
+      if(!hq()){loadHQ();break}      // it goes on as soon as that is here
+      try{j=await hq().call(['staff'],'voice',{mime:v.mime,audio:await b64(v.buf)})}catch(e){throw new Error(e.message==='nokey'?'The OpenAI key is missing in the Kingston HQ script':e.message==='join'?'Connect this phone again':e.message)}
       const t=String(j.text||'').trim();if(t)addEntry(t,v.at);await vop('readwrite',o=>o.delete(v.id));
       toast(t?'Draft saved. Check it, then tap Final':'Nothing was heard in that recording');
     }
@@ -1272,11 +1272,11 @@ async function pullPics(){
   try{const j=await hq().call(['staff'],'pics');if(rev!==pmRev||JSON.stringify(j.m)===JSON.stringify(PM))return;PM=j.m;keepPM();[...new Set([...document.querySelectorAll('.opd,.osr')].map(c=>rootId(c.dataset.id)))].forEach(paintPics)}catch(e){}
 }
 function loadHQ(){
-  if(inClaude()||hq()||hqTry===1)return;hqTry=1;const s=document.createElement('script');s.src='/kingston-headquarters/hq.js?v=6';
+  if(inClaude()||hq()||hqTry===1)return;hqTry=1;const s=document.createElement('script');s.src='/kingston-headquarters/hq.js?v=8';
   s.onerror=()=>{hqTry=0;s.remove()};
   s.onload=async()=>{hqTry=2;let l=[];try{l=await pop('readonly',o=>o.getAll())||[]}catch(e){}
     l.filter(x=>!Q.some(f=>f.u===x.u)).sort((a,b)=>a.at-b.at).forEach(x=>{x.url=URL.createObjectURL(x.blob);Q.push(x)});
-    renderOwner();pump();sweep();pullPics()};
+    renderOwner();pump();sweep();pullPics();drain()};
   document.head.append(s);
 }
 window.addEventListener('online',()=>{loadHQ();again()});

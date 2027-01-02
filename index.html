@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: rough and tough, one-thumb office tool, nothing extra
-   IDEA: a dictaphone feeding a run sheet: talk, keep the good bits, run the day in 20 minute blocks
+   IDEA: a dictaphone feeding a run sheet: talk, check the draft, tap Final. Run the day in 20 minute blocks
    PICTURE: the big red record button, then cards you swipe, drag and tick in timed order
    COLOUR and TYPE: bottle green, white cards, tomato-red record, six tag colours; Barlow Condensed times over Barlow
-   LAYOUT: slim header, three panels from a bottom bar, one column centred at 720px */
+   LAYOUT: slim header, two panels from a bottom bar, one column centred at 720px. Record runs top to bottom: talk, paste, drafts, final */
 :root{color-scheme:light dark;--bg:light-dark(#e3ebe5,#0a1210);--card:light-dark(#fff,#15211d);--ink:light-dark(#0f1f1a,#e6efe9);--mute:light-dark(#50655c,#9cb0a7);--line:light-dark(#cbd8d0,#28362f);--soft:light-dark(#eef3ef,#101a17);--rail:#0f3b35;--act:light-dark(#0f3b35,#8fd8c1);--rec:#e0432b;--late:#d42a3e;--soon:#d97706;--ok:#1f8a5b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -31,35 +31,34 @@ button{cursor:pointer}
 .topin{max-width:720px;margin:auto;display:flex;align-items:center;gap:10px}
 .top h1{font-size:27px}
 .top p{margin:0;font-size:14px;opacity:.8}
-.ib+.ib{margin-left:0}.ib{margin-left:auto;flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;display:grid;place-items:center}
+.ib+.ib{margin-left:0}#homeBtn{margin:0 2px 0 0}.ib{margin-left:auto;flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;display:grid;place-items:center}
 .ib svg{width:22px;height:22px}
 main{max-width:720px;margin:auto;padding:0 max(4vw,16px)}
-.mz{position:sticky;top:0;z-index:4;background:var(--bg);padding:max(14px,env(safe-area-inset-top)) 0 14px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
-.mic{flex:none;width:92px;height:92px;border-radius:50%;border:0;background:var(--rec);color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 10px 22px -10px #e0432bbb,inset 0 -6px 0 #00000026}
-.mic svg{width:40px;height:40px}
+.mz{margin:12px 0 10px}
+.mz.on{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:4}
+.mic{display:flex;align-items:center;justify-content:center;gap:20px;width:100%;min-height:150px;padding:14px 22px;border:0;border-radius:20px;background:#d23b25;color:#fff;text-align:left;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mic:active{background:#b4301d}
+.mic svg{flex:none;width:68px;height:68px}
 .mic .is{display:none}.mic.on .im{display:none}.mic.on .is{display:block}
-.mic.on::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:4px solid var(--rec);animation:pulse 1.4s ease-out infinite}
-@keyframes pulse{from{opacity:.8;transform:scale(.92)}to{opacity:0;transform:scale(1.25)}}
-@media(prefers-reduced-motion:reduce){.mic.on::after{animation:none;opacity:.5}.card{transition:none!important}}
-.lv{flex:1}
-.rs{font:700 24px/1.1 'Barlow Condensed',sans-serif;margin:0;font-variant-numeric:tabular-nums}
-.live{margin:4px 0 0;color:var(--mute);font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.mic.on~.lv .live{color:var(--ink)}
+.mic.on{justify-content:flex-start;box-shadow:0 0 0 5px color-mix(in srgb,#d23b25 35%,transparent);animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 9px color-mix(in srgb,#d23b25 15%,transparent)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}.card{transition:none!important}}
+.rs{display:block;font:700 38px/1.05 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.mic.on .rs{font-size:28px}
+.live{display:block;font-size:16px;line-height:1.35}.live:empty{display:none}
+.mic.on .live{margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.paste{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;border:2px solid #d23b25;border-radius:16px;background:var(--card);color:light-dark(#a52c18,#ffb9ae);font:700 24px/1 'Barlow Condensed',sans-serif}
+.paste svg{width:26px;height:26px;flex:none}
+.paste:active{background:var(--soft)}
+#pasteBoxR{margin-top:10px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 6px}
 .bar h2{font-size:25px}
 .bar small{font-size:15px;color:var(--mute);font-weight:600;white-space:nowrap}
 .hint{margin:0 0 10px;font-size:14px;color:var(--mute)}
 .sp{flex:1}
 .day{font:700 17px 'Barlow Condensed',sans-serif;color:var(--mute);margin:16px 0 6px}
-.ent{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 8px 8px 14px}
-.ent .h{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
-.ent .h b{font:700 20px 'Barlow Condensed',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
-.ent.sent{background:var(--soft)}
-.ent.sent .h b{color:var(--mute)}
-.tag{color:var(--ok);font-weight:700}
 .txt{display:block;width:100%;border:0;border-radius:8px;background:transparent;resize:none;font-size:17px;line-height:1.4;padding:4px 6px;margin-left:-6px;overflow:hidden;field-sizing:content;min-height:34px}
 .txt:focus{outline:none;background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--line)}
-.ent .f{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;white-space:nowrap;text-decoration:none;color:var(--ink)}
 .btn.pri{background:var(--rail);border-color:var(--rail);color:#fff}
 .btn.go{background:var(--ok);border-color:var(--ok);color:#fff;min-width:96px}
@@ -114,7 +113,7 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .drow .ic.ok{color:var(--ok)}
 .pastebox,select,.in{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font-size:16px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs>div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tabs>div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .tab{min-height:64px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:5px;font:700 17px 'Barlow Condensed',sans-serif;color:var(--mute);padding:0 2px}
 .tab svg{width:22px;height:22px;flex:none}
 .tab b{font:600 13px Barlow,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:0 6px}
@@ -157,17 +156,36 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 .stat .dotc{width:12px;height:12px;border-radius:50%;background:var(--mute);flex:none}
 .stat.ok .dotc{background:var(--ok)}.stat.off .dotc{background:var(--soon)}
 .stat span{flex:1}
-.addrow{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:8px;margin:10px 0}
-@media(max-width:440px){.addrow{grid-template-columns:minmax(0,1fr) auto}.addrow .tagin{grid-column:1/-1}}
-.opd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px 8px 12px;margin:0 0 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
-.opd .tagin{max-width:220px;min-height:38px;font-weight:700}
-.opd .txt{grid-column:1/-1}
-.opd .odt{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
-.opd .odt .in{min-height:36px;width:auto;flex:none;font-size:15px;color:var(--mute);font-weight:600}
-.osr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}
-.osr .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.osr .h small{color:var(--mute);font-variant-numeric:tabular-nums}
-.osr p{margin:6px 0 8px;overflow-wrap:anywhere}
+.opd,.osr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px 14px;margin:0 0 10px}
+.opd{border-left:5px solid #d9a514}.opd.busy{opacity:.6;pointer-events:none}
+.opd .h,.osr .h{display:flex;align-items:center;gap:8px;min-height:44px}
+.when{min-height:40px;padding:0;border:0;background:none;color:var(--mute);font-weight:600;font-size:15px;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:4px}
+.opd .tagin{flex:1;max-width:190px;min-height:38px;padding:4px 12px;border-radius:99px;font-weight:700;font-size:16px}
+.opd .h .ic{margin-left:auto}
+.opd .odt{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}.opd .odt .in{width:auto;min-height:44px}
+.opd .f{display:flex;align-items:center;gap:8px;margin-top:8px;padding-right:8px}
+.opd .f .btn{min-height:46px}.opd .go{min-width:84px;font-size:17px}
+.opd .live2{margin:4px 0 0;color:var(--mute);font-size:14px}
+.osr{border-left:5px solid var(--ok);padding-bottom:8px}
+.osr .h small{color:var(--mute);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.osr p{margin:0 8px 6px 0;overflow-wrap:anywhere;white-space:pre-line}
+.osr .row{justify-content:flex-end;padding-right:8px}
+.sec{display:flex;align-items:center;gap:8px;margin:22px 0 2px}.sec h2{font-size:28px}.sec small{font-size:16px;color:var(--mute);font-weight:600}
+/* photos and videos under an update */
+.pics{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 4px}.pics:empty{display:none}
+.pic{position:relative;width:88px;height:88px}
+.pic>button:first-child,.pic>img,.pic>video{display:block;width:100%;height:100%;padding:0;border:0;border-radius:12px;background:var(--line);object-fit:cover;overflow:hidden;font-size:13px;color:var(--mute)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block;border-radius:12px}
+.pic>[data-film]{display:grid!important;place-content:center;justify-items:center;gap:2px;background:#08211d!important;color:#fff!important}
+.pic [data-film] svg{width:30px;height:30px;fill:currentColor}
+.pic .px{position:absolute;top:-10px;right:-10px;width:40px;height:40px;border:2px solid var(--card);border-radius:50%;background:#08211d;color:#fff;font:700 20px/1 system-ui}
+.pic i{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;border-radius:0 0 12px 12px;background:#08211dd9;color:#fff;font:600 13px/1.2 Barlow,sans-serif;text-align:center}
+.pic.bad i{background:#a52c18}
+.big{position:fixed;inset:0;border:0;background:#000d;display:grid;place-items:center;padding:12px;z-index:30}.big img{max-width:100%;max-height:92dvh;border-radius:8px}
+.film{color:#fff;align-content:center;gap:16px}.film video{max-width:100%;max-height:78dvh;border-radius:8px;background:#000}.film p{margin:0;font-weight:700}
+.shut{min-height:54px;padding:0 32px;border:0;border-radius:14px;background:#fff;color:#08211d;font-weight:700}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+@media(max-width:360px){.opd .f .btn{padding:0 9px;font-size:14px}.opd .go{min-width:70px}.rs{font-size:31px}}
 .tg2{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:99px;background:var(--rail);color:#fff;font-weight:700;font-size:14px}
 .acts.a5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .acts.a5 .ab{font-size:14px}
@@ -192,26 +210,38 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
 </head>
 <body>
 <header class="top"><div class="topin">
-  <div><h1>Personal Assistant</h1><p id="dt"></p></div>
+  <button class="ib" id="homeBtn" aria-label="Change door" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+  <div><h1 id="ttl">Personal Assistant</h1><p id="dt"></p></div>
   <button class="ib" id="archBtn" aria-label="Archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></button>
   <button class="ib" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
 </div></header>
 
 <main>
-  <section id="record">
-    <div class="mz">
+  <section id="v-record">
+    <div class="mz" id="mz">
       <button class="mic" id="mic" aria-pressed="false" aria-label="Record">
-        <svg class="im" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="im" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         <svg class="is" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+        <span><span class="rs" id="rs">Tap and talk</span><span class="live" id="live"></span></span>
       </button>
-      <div class="lv"><p class="rs" id="rs">Tap to record</p><p class="live" id="live">Talk, tap again to stop. It lands below with the time.</p></div>
     </div>
-    <div class="bar"><h2>Recordings</h2><small id="recCount"></small><span class="sp"></span><button class="btn sm" id="pasteRec">Paste</button><button class="btn sm" id="clrSent" hidden>Clear pushed</button></div>
+    <div id="deaf"></div>
+    <button class="paste" id="pasteRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5a3 3 0 0 1 6 0M9.500 11h5M9.500 15h5"/></svg>Paste from ChatGPT</button>
+    <div id="pasteBoxR" hidden><textarea class="pastebox" id="pasteR" rows="6" placeholder="Press and hold here, then tap Paste" aria-label="Paste here"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" id="pasteRGo">Save as draft</button><button class="btn" id="pasteRNo">Cancel</button></div></div>
     <div id="vq" role="status"></div>
-    <div id="ents"></div>
+    <div id="ownStatus"></div>
+
+    <div class="sec"><h2>Drafts</h2><small id="dCount"></small><span class="sp"></span><button class="btn sm" id="typeRec">Type one</button><button class="btn sm" id="ownAll" hidden>Final all</button></div>
+    <p class="hint" id="dHint">Only you see these. Tap Final and the owners see it.</p>
+    <div id="ownDrafts"></div>
+
+    <div class="sec"><h2>Final</h2><small>The owners see these</small></div>
+    <div id="ownSent"></div>
+    <button class="btn wide" id="moreSent" hidden>Show more</button>
+    <input type="file" class="vh" id="picIn" accept="image/*,video/*" multiple tabindex="-1" aria-hidden="true">
   </section>
 
-  <section id="todo" hidden>
+  <section id="v-todo" hidden>
     <details class="box" id="pasteBox"><summary>Paste a list or table</summary>
       <textarea class="pastebox" id="pasteIn" rows="6" placeholder="Paste bullet points, a numbered list, or rows from a table. Each line becomes a 20 min task."></textarea>
       <div class="row" style="margin-top:8px"><button class="btn pri" id="pasteGo">Make tasks</button><span class="note">Add "30 min" to a line to set its length</span></div>
@@ -224,28 +254,12 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
     <div class="row io"><button class="btn sm" data-io="csv">Download task list (Excel)</button><button class="btn sm" data-io="down">Download backup file</button><button class="btn sm" data-io="up">Upload file</button></div>
   </section>
 
-  <section id="owner" hidden>
-    <div id="ownStatus"></div>
-    <div class="bar"><h2>For the owners</h2><span class="sp"></span><input class="in" type="date" id="ownDate" aria-label="Briefing date" style="width:auto"></div>
-    <p class="hint">Written here, seen by the owners only after you publish.</p>
-    <div id="ownDrafts"></div>
-    <div class="addrow"><input class="in tagin" id="ownTag" list="tagList" placeholder="Tag" aria-label="Tag" autocomplete="off"><input class="in" id="ownText" placeholder="Add a point" aria-label="Point" autocomplete="off"><button class="btn pri" id="ownAdd">Add</button></div>
-    <details class="box" id="ownPasteBox"><summary>Paste points from another AI</summary>
-      <textarea class="pastebox" id="ownPaste" rows="6" placeholder="One point per line. Tag first, then a bar, e.g.&#10;Plumbing | Engineer cleared the downstairs drain&#10;For an earlier day, put the date and time first:&#10;24 Nov | 20:53 | Waste | Food waste bins are full"></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn pri" id="ownPasteGo">Add points</button><span class="note">Lines without a tag get the tag typed above, or General. A date and time at the start are kept</span></div>
-    </details>
-    <button class="btn go wide" id="ownPublish">Publish to owner</button>
-    <button class="btn wide" id="ownClear" hidden style="margin-top:8px">Clear all drafts</button>
-    <div id="ownSent"></div>
-  </section>
-
 </main>
 <datalist id="tagList"></datalist>
 
 <nav class="tabs" aria-label="Panels"><div>
-  <button class="tab" data-v="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Record <b id="tbRec">0</b></button>
+  <button class="tab" data-v="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Record <b id="tbOwn">0</b></button>
   <button class="tab" data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>To do <b id="tbTodo">0</b></button>
-  <button class="tab" data-v="owner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1 1 0 0 1 1-1h10l4 4v13H4z"/><path d="M8 12h8M8 16h5"/></svg>Owners <b id="tbOwn">0</b></button>
 </div></nav>
 
 <div class="sheet" id="ed" hidden><div role="dialog" aria-modal="true" aria-labelledby="edH">
@@ -255,13 +269,13 @@ details.done summary{min-height:44px;display:flex;align-items:center;font:700 20
   <div class="fld"><span class="lbl">Tag</span><div class="chips" id="edTags"></div>
     <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input class="in" id="edTagIn" placeholder="New tag, e.g. Vendors" aria-label="New tag" autocomplete="off"><button class="btn" id="edTagAdd">Add</button></div></div>
   <div class="fld" id="edLenBox"><span class="lbl">Length</span><div class="seg" id="edLen"></div></div>
-    <div class="row"><button class="btn" id="edDone">Mark done</button><button class="btn" id="edOwner">Send to owners</button><span class="sp"></span><button class="btn danger" id="edDel">Delete</button></div>
+    <div class="row"><button class="btn" id="edDone">Mark done</button><button class="btn" id="edOwner">Draft for the owners</button><span class="sp"></span><button class="btn danger" id="edDel">Delete</button></div>
 </div></div>
 
 <div class="sheet" id="dly" hidden><div role="dialog" aria-modal="true" aria-labelledby="dH">
   <div class="shh"><h2 id="dH">Daily container</h2><button class="btn pri" id="dClose">Done</button></div>
   <div class="row" style="flex-wrap:nowrap"><select class="in" id="dDay" aria-label="Day" style="width:auto;flex:1"></select><button class="btn sm" id="dAddDone">Add finished to dos</button></div>
-  <p class="note" style="margin:10px 0">Tap "+ Daily" on any To do card to drop it in here. Then copy it into ChatGPT or Claude to write your daily briefing. Paste the answer into the Owners tab to publish it.</p>
+  <p class="note" style="margin:10px 0">Tap "+ Daily" on any To do card to drop it in here. Then copy it into ChatGPT or Claude to write your daily briefing. Then tap "Paste from ChatGPT" on the Record page: each line becomes a draft.</p>
   <div id="dList"></div>
   <div class="row" style="margin-top:14px"><button class="btn go" id="dCopyAI">Copy with briefing prompt</button><button class="btn" id="dCopy">Copy notes only</button><button class="btn danger" id="dClear">Clear this day</button></div>
 </div></div>
@@ -347,7 +361,20 @@ function noBrief(s){
   });
   return s;
 }
-function load(o){return noBrief(load0(o))}
+/* Recordings are drafts now (2 Jan 2027). What was not sent yet waits as a draft with its own time. What was sent is in the Archive. */
+const draft=(text,o)=>{const at=(o&&o.at)||Date.now();return Object.assign({id:uid(),tag:'General',text,date:ymd(new Date(at)),time:hm(at),at},o)};
+let moved=false;
+function noRec(s){
+  const E=Array.isArray(s.entries)?s.entries:[];s.entries=[];if(!E.length)return s;
+  const has=new Set(s.ownDrafts.concat(s.ownSent).map(d=>d.id).concat(s.archive.map(a=>a.item&&a.item.id))),open=[];
+  E.forEach(e=>{
+    if(!e||!String(e.text||'').trim()||has.has(e.id))return;
+    if(e.sent)s.archive.unshift({id:'a'+e.id,kind:'rec',at:e.at||Date.now(),item:{id:e.id,text:e.text}});
+    else open.push(draft(e.text,{id:e.id,at:e.at||Date.now(),raw:1}));
+  });
+  s.ownDrafts=open.concat(s.ownDrafts);moved=true;return s;
+}
+function load(o){return noRec(noBrief(load0(o)))}
 function load0(o){
   if(!o)return fresh();
   if(Array.isArray(o.todo))return Object.assign(fresh(),o,{run:Object.assign(fresh().run,o.run)});
@@ -415,22 +442,6 @@ function schedule(){
 
 /* ---------- rendering ---------- */
 let view='record';
-function renderRec(){
-  const E=S.entries;
-  $('#recCount').textContent=E.length+'/'+MAX;
-  badge('#tbRec',E.filter(e=>!e.sent).length);
-  $('#clrSent').hidden=!E.some(e=>e.sent);
-  let h='',last='';
-  for(const e of E){
-    const d=dayLbl(e.at);if(d!==last){h+='<p class="day">'+esc(d)+'</p>';last=d}
-    const where=[...new Set((e.sent||'').split('').map(c=>({b:'Owners',t:'To do',o:'Owners'})[c]).filter(Boolean))].join(' + ');
-    h+='<article class="ent'+(e.sent?' sent':'')+'" data-id="'+esc(e.id)+'"><div class="h"><b>'+hm(e.at)+'</b>'+(where?'<span class="tag">In '+where+'</span>':'')+'<span class="sp"></span><button class="ic" data-a="del" aria-label="Delete recording">'+ICX+'</button></div>'+
-      '<textarea class="txt" rows="1" aria-label="Recording at '+hm(e.at)+'">'+esc(e.text)+'</textarea>'+
-      '<div class="f" style="flex-wrap:wrap"><button class="btn sm own" data-a="owner">Owners</button><button class="btn sm" data-a="todo">To do</button><button class="btn sm" data-a="both">Both</button></div></article>';
-  }
-  $('#ents').innerHTML=h||'<p class="empty">Nothing recorded yet. Tap the red button and talk. Each recording lands here with the time. Then tap Owners, To do or Both.</p>';
-  document.querySelectorAll('#ents .txt').forEach(grow);
-}
 function renderTodo(){
   const {out,end,open}=schedule(),done=S.todo.filter(t=>t.done).sort((a,b)=>a.doneAt-b.doneAt);
   const total=open.reduce((s,t)=>s+t.mins,0);
@@ -446,7 +457,7 @@ function renderTodo(){
       (cur?'<span></span>':'<button class="hd" aria-label="Drag to move">'+ICHD+'</button>')+
       (cur?'<div class="acts"><button class="ab" data-a="skip">Skip</button><button class="ab vp" data-a="vip">VIP later</button><button class="ab" data-a="plus">+10 min</button><button class="ab ok" data-a="done">Done</button></div>'
           :'<div class="acts"><button class="ab" data-a="skip">Skip</button><button class="ab ok" data-a="done">Done</button><button class="ab pr" data-a="pri" aria-pressed="'+!!t.pri+'">Priority</button><button class="ab vp" data-a="vip">VIP later</button></div>')+'</article></div>';
-  }).join(''):'<p class="empty">Nothing to do yet. Paste a list above, or push a recording with "Both".</p>';
+  }).join(''):'<p class="empty">Nothing to do yet. Paste a list above, or tap To do on a draft.</p>';
   $('#todoDone').hidden=!done.length;$('#todoDoneSum').textContent='Done today ('+done.length+')';
   $('#todoDoneList').innerHTML=done.map(t=>'<div class="drow" data-id="'+esc(t.id)+'"><button class="ic ok" data-a="undo" aria-label="Not done, put it back">'+ICOK+'</button><p>'+esc(t.text)+'</p><small>'+(t.startedAt?hm(t.startedAt)+' to ':'')+hm(t.doneAt)+'</small><button class="ic" data-a="del" aria-label="Delete for good">'+ICX+'</button></div>').join('');
   renderSkip('todo');
@@ -454,67 +465,33 @@ function renderTodo(){
   tickRun(true);
 }
 function badge(s,n){const b=$(s);b.textContent=n;b.hidden=!n}
-function renderAll(){renderRec();renderTodo();renderOwner();$('#dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}
+function renderAll(){renderTodo();renderOwner();$('#dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}
 
-/* ---------- record panel ---------- */
-function keepMax(){while(S.entries.length>MAX){let i=S.entries.length-1;while(i>0&&!S.entries[i].sent)i--;if(i>0)S.entries.splice(i,1);else if(S.entries.length>400)S.entries.pop();else break}}   // full: the oldest one you already pushed goes first, never one you still need
-function addEntry(text,at){S.entries.unshift({id:uid(),text,at:at||Date.now(),sent:''});keepMax();save();renderRec()}
-/* paste what ChatGPT wrote: it lands here like a recording */
+/* ---------- drafts: what you say, paste or type lands here. Nothing goes to the owners before you tap Final ---------- */
+function addDrafts(l,msg){S.ownDrafts=l.concat(S.ownDrafts);l.forEach(p=>{if(p.tag!=='General')p.tag=addTagName(p.tag)||'General'});save();renderOwner();if(msg)toast(msg)}
+const addEntry=(text,at)=>addDrafts([draft(text,{at:at||Date.now(),raw:1})]);   // raw: plain spoken or pasted words. Your Google script tidies them when they go
+/* lines already written as "Tag | text" or "Date | #Tag | text", or a table, become one draft each and go exactly as they are */
+function ready(text){
+  const ls=text.split('\n').map(l=>l.trim().replace(/^\||\|$/g,'')).filter(l=>l.trim()&&!/^[\s|:\-+=_]+$/.test(l));if(!ls.length||!ls.every(l=>/^[^|\t]{1,40}(\||\t)\s*\S/.test(l)))return null;
+  const p=parseOwner(ls.join('\n'),'');return p.length?p:null;
+}
+function pieces(t){
+  const own=ready(t);if(own)return own.map(p=>draft(p.text,{tag:p.tag,...(p.date?{date:p.date,time:p.time||''}:{})}));
+  const ls=t.split('\n').map(l=>l.trim()).filter(Boolean);
+  if(ls.length>1&&ls.every(l=>BULLET.test(l)))return ls.map(l=>draft(l.replace(BULLET,'').trim(),{raw:1})).filter(p=>p.text);
+  return [draft(t,{raw:1})];
+}
 function pasteIn(t){
   t=String(t||'').replace(/^\s*```\w*\n?|```\s*$/g,'').replace(/\*\*|__/g,'').replace(/\r/g,'').trim();if(!t)return false;
-  if(S.entries[0]&&S.entries[0].text===t){toast('That is already here');return true}
-  addEntry(t);toast('Pasted. Now tap Owners or To do');return true;
+  const l=pieces(t),have=new Set(S.ownDrafts.concat(S.ownSent.slice(0,60)).map(p=>p.text.trim()));
+  if(l.every(p=>have.has(p.text.trim()))){toast('That is already here');return true}
+  addDrafts(l,l.length>1?l.length+' drafts added. Check them, then tap Final':'Draft added. Check it, then tap Final');return true;
 }
-window.paAdd=pasteIn;
-$('#pasteRec').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(pasteIn(t))return;typeEntry('Press and hold, then tap Paste')};
-const entOf=el=>{const a=el.closest('.ent');return a?S.entries.find(e=>e.id===a.dataset.id):null};
-$('#ents').addEventListener('input',ev=>{const e=entOf(ev.target);if(!e||!ev.target.classList.contains('txt'))return;e.text=ev.target.value;grow(ev.target);save()});
-$('#ents').addEventListener('focusout',ev=>{
-  const e=entOf(ev.target);if(!e||!ev.target.classList.contains('txt')||e.text.trim())return;
-  setTimeout(()=>{const a=document.activeElement;if(e.text.trim()||(a&&a.closest&&a.closest('.ent[data-id="'+e.id+'"]')))return;S.entries=S.entries.filter(x=>x!==e);save();renderRec()},250);
-});
-$('#ents').addEventListener('click',ev=>{
-  const a=ev.target.closest('[data-a]');if(!a)return;const e=entOf(a);if(!e)return;
-  if(a.dataset.a==='del'){const i=S.entries.indexOf(e);S.entries.splice(i,1);save();renderRec();toast('Recording deleted','Undo',()=>{S.entries.splice(i,0,e);save();renderRec()});return}
-  const text=e.text.trim();if(!text)return toast('Nothing to push yet');
-  const k=a.dataset.a;
-  if(k==='todo'||k==='both'){
-    const ls=text.split('\n').filter(l=>l.trim()),many=ls.length>1&&ls.every(l=>l.length<=160)?parsePaste(text):[];   // a list becomes one task per line
-    S.todo=S.todo.concat(many.length>1?many.map(x=>newTodo(x.text,x.mins)):[newTodo(text,20)]);
-    e.sent=sentFlags(e.sent,'t');save();renderTodo();
-    if(k==='todo'){renderAll();return toast(many.length>1?many.length+' tasks added to To do':'Added to To do','View',()=>go('todo'))}
-  }
-  sendOwnerLive(e,a,text);
-});
-const sentFlags=(was,add)=>['b','t','o'].filter(c=>(was||'').includes(c)||add.includes(c)).join('');
-/* lines already written as "Tag | text" or "Date | #Tag | text" go exactly as they are. Anything else is tidied by your script */
-function ready(text){
-  const ls=text.split('\n').filter(l=>l.trim());if(!ls.length||!ls.every(l=>/^[^|]{1,40}\|\s*\S/.test(l)))return null;
-  const p=parseOwner(text,'');return p.length?p:null;
-}
-async function sendOwnerLive(e,btn,text){
-  const own=ready(text);
-  if(!connected()||!C.ok){
-    S.ownDrafts=S.ownDrafts.concat(own||[{id:uid(),tag:'General',text}]);e.sent=sentFlags(e.sent,'o');save();renderAll();
-    return toast('Saved under Owners. Publish it when this phone is connected','View',()=>go('owner'));
-  }
-  btn.disabled=true;btn.textContent='Sending...';
-  const now=new Date();
-  try{
-    const at=pad(now.getHours())+':'+pad(now.getMinutes());let j;
-    if(own){j={ai:true,points:own.map(p=>({id:p.id,date:p.date||today(),time:p.date?(p.time||''):at,tag:p.tag,text:p.text}))};await api('publish',{points:j.points})}
-    else j=await api('owner_add',{note:text,tags:S.tags,date:today(),time:at,id:uid()});
-    const pts=j.points||[];
-    S.ownSent=pts.concat(S.ownSent).slice(0,600);pts.forEach(p=>addTagName(p.tag));
-    e.sent=sentFlags(e.sent,'o');save();renderAll();
-    const msg=(j.ai?'Live: ':(j.aiError?'Live, AI failed so sent as said: ':'Live, sent as said: '))+pts.map(p=>p.tag+' | '+p.text).join(' / ');
-    toast(msg.length>120?msg.slice(0,118)+'...':msg,'Undo',async()=>{
-      try{await api('delete',{ids:pts.map(p=>p.id)});const ids=new Set(pts.map(p=>p.id));S.ownSent=S.ownSent.filter(x=>!ids.has(x.id));e.sent=(e.sent||'').replace('o','');save();renderAll();toast('Taken back from the owners')}
-      catch(err){toast('Could not undo: '+err.message)}
-    });
-  }catch(err){toast('Could not send: '+err.message);renderRec()}
-}
-$('#clrSent').onclick=()=>{const old=S.entries.slice();S.entries=S.entries.filter(e=>!e.sent);save();renderRec();toast('Pushed recordings cleared','Undo',()=>{S.entries=old;save();renderRec()})};
+window.paAdd=pasteIn;window.paMine=()=>mine;
+$('#pasteRec').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(pasteIn(t))return;$('#pasteBoxR').hidden=false;$('#pasteR').value='';$('#pasteR').focus()};
+$('#pasteRGo').onclick=()=>{if(pasteIn($('#pasteR').value))$('#pasteBoxR').hidden=true;else $('#pasteR').focus()};
+$('#pasteRNo').onclick=()=>{$('#pasteBoxR').hidden=true};
+$('#typeRec').onclick=()=>typeEntry('Type it, or use the mic on your keyboard');
 
 /* ---------- recording engine: Claude dictation, browser speech, or the keyboard mic ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -523,15 +500,15 @@ let cd=null,rec=null,recOn=false,tmr=null,t0=0,sess={done:'',cur:''},sessId=0,fi
 const liveText=()=>(sess.done+' '+sess.cur).replace(/\s+/g,' ').trim();
 const showLive=()=>{$('#live').textContent=liveText()||'Listening...'};
 function setRec(on){
-  recOn=on;const b=$('#mic');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Stop recording':'Record');
+  recOn=on;const b=$('#mic');b.classList.toggle('on',on);$('#mz').classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Stop recording':'Record');
   clearInterval(tmr);
-  if(on){t0=Date.now();const up=()=>{const s=Math.floor((Date.now()-t0)/1000);$('#rs').textContent='Recording '+Math.floor(s/60)+':'+pad(s%60)};up();tmr=setInterval(up,500);showLive()}
-  else{$('#rs').textContent='Tap to record';$('#live').textContent='Talk, tap again to stop. It lands below with the time.'}
+  if(on){t0=Date.now();const up=()=>{const s=Math.floor((Date.now()-t0)/1000);$('#rs').textContent='Tap to stop '+Math.floor(s/60)+':'+pad(s%60)};up();tmr=setInterval(up,500);showLive()}
+  else{$('#rs').textContent='Tap and talk';$('#live').textContent=''}
 }
-function finish(){if(finished)return;finished=true;const t=liveText();sess={done:'',cur:''};if(t){addEntry(t);toast('Saved at '+hm(Date.now()))}}
+function finish(){if(finished)return;finished=true;const t=liveText();sess={done:'',cur:''};if(t){addEntry(t);toast('Draft saved. Check it, then tap Final')}}
 function typeEntry(msg){
-  S.entries.unshift({id:uid(),text:'',at:Date.now(),sent:''});keepMax();
-  renderRec();const t=$('#ents .txt');if(t)t.focus();
+  let p=S.ownDrafts.find(d=>!d.text.trim()&&!hasPics(d.id));if(!p){p=draft('');S.ownDrafts.unshift(p)}
+  if(document.activeElement)document.activeElement.blur();renderOwner();const c=cardOf(p.id),t=c&&c.querySelector('.txt');if(t)t.focus();
   toast(msg||'Mic not available here. Use the mic on your keyboard');
 }
 function joinResults(res){
@@ -571,7 +548,7 @@ async function drain(){
       try{j=await (await fetch(k.u,{method:'POST',body:JSON.stringify({a:'voice',c:k.staff,mime:v.mime,audio:await b64(v.buf)})})).json()}catch(e){throw new Error(navigator.onLine===false?'No internet':'Google did not answer')}
       if(!j.ok)throw new Error(j.error==='nokey'?'The OpenAI key is missing in the Kingston HQ script':j.error==='code'?'Connect this phone again':j.error);
       const t=String(j.text||'').trim();if(t)addEntry(t,v.at);await vop('readwrite',o=>o.delete(v.id));
-      toast(t?'Saved. Now tap Owners or To do':'Nothing was heard in that recording');
+      toast(t?'Draft saved. Check it, then tap Final':'Nothing was heard in that recording');
     }
     vErr='';
   }catch(e){vErr=e.message}
@@ -766,7 +743,7 @@ function archiveItem(k,t){
 }
 function renderArch(){
   $('#archClear').hidden=!S.archive.length;
-  $('#archList').innerHTML=S.archive.length?S.archive.map(a=>'<div class="arow" data-id="'+esc(a.id)+'"><p>'+esc(a.item.text)+'</p><small>From '+(a.kind==='todo'?'To do':'the old Briefings')+' · archived '+esc(fmtD(a.at))+'</small><div class="row"><button class="btn sm pri" data-a="restore">Restore</button>'+(a.kind==='brief'?'<button class="btn sm" data-a="today">To do</button>':'')+'<button class="btn sm danger" data-a="del">Delete</button></div></div>').join(''):'<p class="empty">Nothing archived yet. Skip a task, then tap Archive in the Skipped section.</p>';
+  $('#archList').innerHTML=S.archive.length?S.archive.map(a=>'<div class="arow" data-id="'+esc(a.id)+'"><p>'+esc(a.item.text)+'</p><small>From '+(a.kind==='todo'?'To do':a.kind==='rec'?'the old Recordings':'the old Briefings')+' · archived '+esc(fmtD(a.at))+'</small><div class="row"><button class="btn sm pri" data-a="restore">Restore</button>'+(a.kind!=='todo'?'<button class="btn sm" data-a="today">To do</button>':'')+'<button class="btn sm danger" data-a="del">Delete</button></div></div>').join(''):'<p class="empty">Nothing archived yet. Skip a task, then tap Archive in the Skipped section.</p>';
 }
 function openArch(){renderArch();$('#arch').hidden=false}
 const closeArch=()=>{$('#arch').hidden=true};
@@ -777,7 +754,7 @@ $('#arch').addEventListener('click',e=>{
   const i=S.archive.indexOf(a);S.archive.splice(i,1);const t=a.item;
   if(b.dataset.a==='restore'){
     if(a.kind==='todo'){t.skipped=false;t.vip=false;t.done=false;S.todo.push(t);toast('Restored to To do')}
-    else{S.ownDrafts.push({id:t.id,tag:t.tag||'General',text:t.text});renderOwner();toast('Put under Owners as a draft')}
+    else{S.ownDrafts.unshift(draft(t.text,{id:t.id,tag:t.tag||'General',raw:1}));renderOwner();toast('Put back as a draft')}
   }
   if(b.dataset.a==='today'){const n=newTodo(t.text,20);n.color=t.color;n.tag=t.tag;S.todo.push(n);toast('Added to To do')}
   if(b.dataset.a==='del')toast('Deleted for good','Undo',()=>{S.archive.splice(i,0,a);save();renderArch()});
@@ -927,7 +904,7 @@ $('#fileIn').addEventListener('change',async e=>{
     const v=JSON.parse(txt);
     if(!v||typeof v!=='object'||!(Array.isArray(v.todo)||Array.isArray(v.entries)||Array.isArray(v.tasks)))throw 0;
     const old=S;S=load(v);rollDay();save();renderAll();if(!$('#sheet').hidden)closeMenu();
-    toast('Backup loaded: '+S.todo.filter(t=>!t.done).length+' to dos, '+S.entries.length+' recordings','Undo',()=>{S=old;save();renderAll()});
+    toast('Backup loaded: '+S.todo.filter(t=>!t.done).length+' to dos, '+S.ownDrafts.length+' drafts','Undo',()=>{S=old;save();renderAll()});
   }catch(err){toast('That file is not a Personal Assistant backup')}
 });
 
@@ -1042,7 +1019,7 @@ $('#edTagAdd').onclick=addTag;$('#edTagIn').addEventListener('keydown',e=>{if(e.
 $('#edLen').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const t=edItem();t.mins=+b.dataset.m;if(S.run.beeped===t.id)S.run.beeped='';save();paintEd()});
 $('#edDone').onclick=()=>{const t=edItem();closeEd();doneTodo(t)};
 $('#edDel').onclick=()=>{const t=edItem();closeEd();delTodo(t)};
-$('#edOwner').onclick=()=>{const t=edItem();closeEd();S.ownDrafts.push({id:uid(),tag:t.tag||'General',text:t.text});save();renderOwner();toast('Added to the drafts under Owners','View',()=>go('owner'))};
+$('#edOwner').onclick=()=>{const t=edItem();closeEd();addDrafts([draft(t.text,{tag:t.tag||'General',raw:1})]);toast('Added to your drafts','View',()=>go('record'))};
 
 /* ---------- owner briefing + Google connection ---------- */
 const CKEY='pa.conn';let C={url:'',key:'',lastDay:'',lastAt:0,ok:false};
@@ -1093,87 +1070,223 @@ function parseOwner(txt,def){
 function renderOwnerStatus(){
   const box=$('#ownStatus');
   if(inClaude()){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>The owner page and Google backup work in the GitHub version of this app, not inside Claude.</span></div>';return}
-  if(!connected()){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>Not connected to Google yet. Points are saved here until you connect.</span><button class="btn sm" data-a="setup">Connect</button></div>';return}
+  if(!connected()){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>Not connected to Google yet. Drafts are kept here until you connect.</span><button class="btn sm" data-a="setup">Connect</button></div>';return}
   if(!C.ok){box.innerHTML='<div class="stat off"><i class="dotc"></i><span>Link and key saved but not checked. Open Menu and tap Test.</span><button class="btn sm" data-a="setup">Test</button></div>';return}
-  box.innerHTML='<div class="stat ok"><i class="dotc"></i><span>Connected to Google'+(C.lastAt?' · backed up '+esc(fmtD(C.lastAt))+' '+hm(C.lastAt):'')+'</span><button class="btn sm" data-a="olink">Copy owner link</button></div>';
+  box.innerHTML='';   // connected: nothing to say here. The last backup time is in the Menu
+}
+const IN=window.parent!==window;   // shown inside Kingston Headquarters
+if(IN){$('#homeBtn').hidden=false;$('#homeBtn').onclick=()=>parent.postMessage({hqDoor:1},location.origin)}
+const cardOf=id=>[...document.querySelectorAll('#ownDrafts .opd')].find(c=>c.dataset.id===id);
+const AUTO=p=>!!(p.raw||p.old);
+const whenLbl=(d,t)=>(d===today()?'Today':esc(fmtD(parseYmd(d).getTime())))+(t?', '+esc(t):'');
+let whenOpen='',finals=10;
+const sending=new Set();
+const ICPIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>';
+function draftCard(p){
+  const d=p.date||today();
+  return '<article class="opd'+(sending.has(p.id)?' busy':'')+'" data-id="'+esc(p.id)+'"><div class="h"><button class="when" data-a="when" aria-label="Change the date and time">'+whenLbl(d,p.time)+'</button>'+
+    '<input class="in tagin" data-f="tag" list="tagList" value="'+esc(AUTO(p)&&p.tag==='General'?'':p.tag)+'" placeholder="Tag" aria-label="Tag" autocomplete="off"><button class="ic" data-a="del" aria-label="Delete draft">'+ICX+'</button></div>'+
+    (whenOpen===p.id?'<div class="odt"><input type="date" class="in" data-f="date" value="'+esc(d)+'" aria-label="Date"><input type="time" class="in" data-f="time" value="'+esc(p.time||'')+'" aria-label="Time"></div>':'')+
+    '<textarea class="txt" data-f="text" rows="1" aria-label="Update">'+esc(p.text)+'</textarea><div class="pics">'+picsHTML(p.id,true)+'</div>'+
+    (p.live?'<p class="live2">The owners still see the old words until you tap Final.</p>':'')+
+    '<div class="f"><button class="btn sm" data-a="pic">'+ICPIC+'Photo or video</button><button class="btn sm" data-a="todo">To do</button><span class="sp"></span><button class="btn go sm" data-a="final">'+(sending.has(p.id)?'Sending':'Final')+'</button></div></article>';
+}
+function renderDrafts(){
+  const D=S.ownDrafts,box=$('#ownDrafts'),a=document.activeElement,all=$('#ownAll');
+  badge('#tbOwn',D.length);$('#dCount').textContent=D.length||'';all.hidden=D.length<2;all.textContent='Final all';all.dataset.arm='';
+  $('#dHint').textContent='Only you see these. Tap Final and the owners see it.'+(C.ai&&D.some(AUTO)?' Spoken words are tidied as they go.':'');
+  if(box.contains(a)&&a.matches('input,textarea')&&!whenOpen&&D.map(p=>p.id).join()===[...box.children].map(c=>c.dataset.id||'').join())return;   // never pull the box away while you type in it
+  box.innerHTML=D.map(draftCard).join('')||'<p class="empty">No drafts. Tap the red button and talk, or paste from ChatGPT.</p>';
+  box.querySelectorAll('.txt').forEach(grow);photosIn(box);
+}
+function renderFinal(){
+  const open=new Set(S.ownDrafts.map(p=>p.id)),L=S.ownSent.filter(x=>!open.has(x.id)).sort((a,b)=>(b.at||0)-(a.at||0)||(a.date+a.time<b.date+b.time?1:-1)),box=$('#ownSent');
+  box.innerHTML=L.slice(0,finals).map(p=>'<article class="osr" data-id="'+esc(p.id)+'"><div class="h"><small>'+whenLbl(p.date||today(),p.time)+'</small><span class="tg2" style="background:'+tagCol(p.tag)+'">'+esc(p.tag)+'</span></div><p>'+esc(p.text)+'</p><div class="pics">'+(/-[1-9]\d*$/.test(p.id)?'':picsHTML(p.id))+'</div><div class="row"><button class="btn sm" data-a="edit">Edit</button><button class="btn sm danger" data-a="remove">Take back</button></div></article>').join('')||'<p class="empty">Nothing yet.</p>';
+  $('#moreSent').hidden=L.length<=finals;photosIn(box);
 }
 function renderOwner(){
-  $('#tagList').innerHTML=S.tags.map(t=>'<option value="'+esc(t)+'"></option>').join('');
-  if(!$('#ownDate').value)$('#ownDate').value=today();
-  badge('#tbOwn',S.ownDrafts.length);
-  renderOwnerStatus();
-  $('#ownDrafts').innerHTML=S.ownDrafts.length?S.ownDrafts.map(p=>'<div class="opd" data-id="'+esc(p.id)+'">'+(p.date?'<div class="odt"><input type="date" class="in" data-f="date" value="'+esc(p.date)+'" aria-label="Date"><input type="time" class="in" data-f="time" value="'+esc(p.time||'')+'" aria-label="Time"></div>':'')+'<input class="in tagin" data-f="tag" list="tagList" value="'+esc(p.tag)+'" aria-label="Tag" autocomplete="off"><button class="ic" data-a="del" aria-label="Remove point">'+ICX+'</button><textarea class="txt" data-f="text" rows="1" aria-label="Point">'+esc(p.text)+'</textarea></div>').join(''):'<p class="empty">No drafts. Add one below, paste from another AI, or use "Send to owner" when editing a Briefings card.</p>';
-  document.querySelectorAll('#ownDrafts .txt').forEach(grow);
-  const b=$('#ownPublish');b.hidden=!S.ownDrafts.length;b.textContent='Publish '+S.ownDrafts.length+(S.ownDrafts.length===1?' point':' points')+' to owners';b.dataset.arm='';$('#ownClear').hidden=S.ownDrafts.length<3;
-  const sent=S.ownSent.slice().sort((a,b)=>a.date===b.date?(a.time<b.time?1:-1):(a.date<b.date?1:-1)).slice(0,200);
-  let h='',last='';
-  for(const p of sent){
-    if(p.date!==last){h+='<p class="day">'+(p.date===today()?'Today':esc(fmtD(parseYmd(p.date).getTime())))+'</p>';last=p.date}
-    h+='<div class="osr" data-id="'+esc(p.id)+'"><div class="h"><span class="tg2" style="background:'+tagCol(p.tag)+'">'+esc(p.tag)+'</span><small>'+esc(p.time||'')+'</small></div><p>'+esc(p.text)+'</p><div class="row"><button class="btn sm" data-a="edit">Edit</button><button class="btn sm danger" data-a="remove">Take back</button></div></div>';
-  }
-  $('#ownSent').innerHTML=sent.length?'<div class="skh"><h3>The owners can see</h3></div>'+h:'';
+  const n={};S.ownSent.forEach(x=>{n[x.tag]=(n[x.tag]||0)+1});
+  $('#tagList').innerHTML=[...new Set(S.tags.concat(Object.keys(n).sort((a,b)=>n[b]-n[a])))].slice(0,40).map(t=>'<option value="'+esc(t)+'"></option>').join('');
+  const deaf=/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|DuckDuckGo/.test(navigator.userAgent)&&!voiceOn();
+  $('#deaf').innerHTML=deaf?'<div class="stat off" style="margin:0 0 10px"><i class="dotc"></i><span>This browser cannot record on iPhone. Safari can.</span><a class="btn sm" href="x-safari-'+esc(location.origin+(IN?'/kingston-headquarters/':location.pathname))+'#record">Open in Safari</a></div>':'';
+  renderOwnerStatus();renderDrafts();renderFinal();
 }
-function addOwnerPoint(){
-  const text=$('#ownText').value.trim();if(!text)return toast('Type a point first');
-  const tag=addTagName($('#ownTag').value)||'General';
-  S.ownDrafts.push({id:uid(),tag,text});$('#ownText').value='';save();renderOwner();$('#ownText').focus();
-}
-$('#ownAdd').onclick=addOwnerPoint;
-$('#ownText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOwnerPoint()}});
-$('#ownPasteGo').onclick=()=>{
-  const pts=parseOwner($('#ownPaste').value,$('#ownTag').value.trim());
-  if(!pts.length)return toast('Paste some points first');
-  pts.forEach(p=>{p.tag=addTagName(p.tag)||'General'});
-  S.ownDrafts=S.ownDrafts.concat(pts);$('#ownPaste').value='';$('#ownPasteBox').open=false;save();renderOwner();
-  {const ds=pts.filter(p=>p.date).map(p=>p.date).sort();toast(pts.length+(pts.length===1?' point':' points')+' added'+(ds.length?' ('+fmtD(parseYmd(ds[0]).getTime())+(ds[0]!==ds[ds.length-1]?' to '+fmtD(parseYmd(ds[ds.length-1]).getTime()):'')+')':'')+'. Check them, then publish')}
-};
+$('#moreSent').onclick=()=>{finals+=30;renderFinal()};
+const draftOf=el=>{const c=el.closest('.opd');return c?S.ownDrafts.find(x=>x.id===c.dataset.id):null};
 $('#ownDrafts').addEventListener('input',e=>{
-  const r=e.target.closest('.opd'),p=r&&S.ownDrafts.find(x=>x.id===r.dataset.id);if(!p)return;
-  if(e.target.dataset.f==='text'){p.text=e.target.value;grow(e.target)}
-  if(e.target.dataset.f==='tag')p.tag=e.target.value;
-  if(e.target.dataset.f==='date'){if(/^\d{4}-\d\d-\d\d$/.test(e.target.value))p.date=e.target.value}
-  if(e.target.dataset.f==='time')p.time=e.target.value;
+  const p=draftOf(e.target),f=e.target.dataset.f,v=e.target.value;if(!p||!f)return;
+  if(f==='text'){p.text=v;grow(e.target)}
+  if(f==='tag')p.tag=v.trim()||'General';
+  if(f==='date'&&/^\d{4}-\d\d-\d\d$/.test(v))p.date=v;
+  if(f==='time')p.time=v;
+  if((f==='date'||f==='time')&&p.date)e.target.closest('.opd').querySelector('.when').innerHTML=whenLbl(p.date,p.time);
   save();
 });
 $('#ownDrafts').addEventListener('change',e=>{if(e.target.dataset.f==='tag'){addTagName(e.target.value);save()}});
-$('#ownDrafts').addEventListener('click',e=>{
-  const b=e.target.closest('[data-a=del]');if(!b)return;const r=b.closest('.opd'),i=S.ownDrafts.findIndex(x=>x.id===r.dataset.id);if(i<0)return;
-  const p=S.ownDrafts.splice(i,1)[0];save();renderOwner();toast('Point removed','Undo',()=>{S.ownDrafts.splice(i,0,p);save();renderOwner()});
+$('#ownDrafts').addEventListener('focusout',e=>{   // a blank one you leave goes away by itself
+  const p=draftOf(e.target);if(!p||p.text.trim())return;
+  setTimeout(()=>{const a=document.activeElement;if(p.text.trim()||hasPics(p.id)||picFor===p.id||(a&&a.closest&&a.closest('.opd')===cardOf(p.id)))return;S.ownDrafts=S.ownDrafts.filter(x=>x.id!==p.id);save();renderDrafts()},300);
 });
-$('#ownPublish').onclick=async()=>{
-  const pts=S.ownDrafts.filter(p=>p.text.trim());if(!pts.length)return toast('Add a point first');
-  if(!connected())return inClaude()?toast('Publishing works in the GitHub version'):(openMenu(),toast('Connect Google first'));
-  const b=$('#ownPublish');
-  if(pts.length>3&&pts.some(p=>p.old)&&!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to publish all '+pts.length;return}   // old Briefings are in here: one tap must not send them all
-  b.disabled=true;b.textContent='Publishing...';
-  const now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes()),date=$('#ownDate').value||today();
-  const payload=pts.map(p=>({id:p.id,date:p.date||date,time:p.date?(p.time||''):(p.time||time),tag:(p.tag||'General').trim()||'General',text:p.text.trim()}));
-  try{
-    await api('publish',{points:payload});
-    const ids=new Set(payload.map(x=>x.id));
-    S.ownSent=payload.concat(S.ownSent.filter(x=>!ids.has(x.id))).slice(0,600);
-    S.ownDrafts=S.ownDrafts.filter(p=>!ids.has(p.id));payload.forEach(p=>addTagName(p.tag));
-    save();toast(payload.length+(payload.length===1?' point':' points')+' published to the owners');
-  }catch(e){toast('Could not publish: '+e.message)}
-  b.disabled=false;renderOwner();
-};
-$('#ownClear').onclick=()=>{const old=S.ownDrafts;S.ownDrafts=[];save();renderOwner();toast(old.length+' drafts cleared','Undo',()=>{S.ownDrafts=old.concat(S.ownDrafts);save();renderOwner()})};
-$('#ownSent').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('.osr'),p=r&&S.ownSent.find(x=>x.id===r.dataset.id);if(!p)return;
-  if(b.dataset.a==='edit'){S.ownSent=S.ownSent.filter(x=>x!==p);S.ownDrafts.push(p);save();renderOwner();scrollTo(0,0);toast('Moved back to the draft. Edit it, then publish again');return}
-  if(b.dataset.a==='remove'){
-    if(!connected())return toast('Connect Google first');
-    b.disabled=true;
-    try{await api('delete',{ids:[p.id]});S.ownSent=S.ownSent.filter(x=>x!==p);save();renderOwner();toast('Taken back from the owners')}
-    catch(err){b.disabled=false;toast('Could not remove: '+err.message)}
+$('#ownDrafts').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'),p=b&&draftOf(b);if(!p)return;const k=b.dataset.a;
+  if(k==='final')return finalise([p]);
+  if(k==='when'){whenOpen=whenOpen===p.id?'':p.id;if(!p.date)p.date=today();renderDrafts();return}
+  if(k==='pic'){picFor=p.id;$('#picIn').value='';$('#picIn').click();return}
+  if(k==='rmpic')return dropPic(p.id,+b.dataset.n);
+  if(k==='rmq')return dropWaiting(b.dataset.u);
+  if(k==='todo'){
+    const text=p.text.trim();if(!text)return toast('Write something first');
+    const ls=text.split('\n').filter(l=>l.trim()),many=ls.length>1&&ls.every(l=>l.length<=160)?parsePaste(text):[],t=many.length>1?many.map(x=>newTodo(x.text,x.mins)):[newTodo(text,20)];   // a list becomes one task per line
+    if(p.tag!=='General')t.forEach(x=>{x.tag=p.tag});S.todo=S.todo.concat(t);
+    const stay=hasPics(p.id)||p.live,i=S.ownDrafts.indexOf(p);if(!stay)S.ownDrafts.splice(i,1);
+    save();renderTodo();renderOwner();const n=t.length>1?t.length+' tasks added to To do':stay?'Added to To do':'Moved to To do';
+    return stay?toast(n):toast(n,'Keep here too',()=>{S.ownDrafts.splice(Math.min(i,S.ownDrafts.length),0,p);save();renderOwner()});
+  }
+  if(k==='del'){
+    const i=S.ownDrafts.indexOf(p);S.ownDrafts.splice(i,1);if(!p.live)forget(p.id);save();renderOwner();
+    toast(p.live?'Change dropped. The owners still see the old words':'Draft deleted','Undo',()=>{S.ownDrafts.splice(Math.min(i,S.ownDrafts.length),0,p);save();renderOwner()});
   }
 });
+$('#ownAll').onclick=e=>{
+  const b=e.currentTarget,n=S.ownDrafts.length;   // one tap must not send them all
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Send all '+n+'?';setTimeout(()=>{b.dataset.arm='';b.textContent='Final all'},4000);return}
+  finalise(S.ownDrafts.slice());
+};
+/* Final: photos first, then the words, so the owners never see one without the other */
+async function finalise(list){
+  list=list.filter(p=>p.text.trim()&&!sending.has(p.id));if(!list.length)return toast('Write something first');
+  if(!connected())return inClaude()?toast('This works in the GitHub version'):toast('Connect this phone first. Your draft is safe here');
+  if(document.activeElement)document.activeElement.blur();
+  const say=(p,t)=>{const c=cardOf(p.id);if(c){c.classList.add('busy');c.querySelector('[data-a=final]').textContent=t}},now=hm(Date.now()),ids=[],gone=[];let words='',failed='';
+  list.forEach(p=>{sending.add(p.id);say(p,'Sending')});
+  const pt=p=>({id:p.id,date:p.date||today(),time:p.date?(p.time||''):(p.time||now),tag:(p.tag||'').trim()||'General',text:p.text.trim()});
+  const done=(ps,pts)=>{
+    const out=new Set(ps.map(p=>p.id)),all=new Set([...out,...pts.map(x=>x.id)]),at=Date.now();
+    S.ownSent=pts.map(x=>Object.assign({},x,{at})).concat(S.ownSent.filter(x=>!all.has(x.id))).slice(0,600);S.ownDrafts=S.ownDrafts.filter(p=>!out.has(p.id));
+    pts.forEach(x=>{addTagName(x.tag);ids.push(x.id)});gone.push(...ps);out.forEach(i=>sending.delete(i));save();renderOwner();
+  };
+  try{
+    for(const p of list)await picsUp(p.id,t=>say(p,t));
+    const exact=list.filter(p=>!AUTO(p));
+    if(exact.length){const pts=exact.map(pt);await api('publish',{points:pts});done(exact,pts)}
+    for(const p of list.filter(AUTO)){
+      const x=pt(p),j=await api('owner_add',{note:(x.tag!=='General'?x.tag+'. ':'')+x.text,tags:S.tags,date:x.date,time:x.time,id:x.id}),pts=j.points||[];
+      if(!!j.ai!==!!C.ai){C.ai=!!j.ai;saveC()}words=pts.map(y=>y.tag+' | '+y.text).join(' / ');done([p],pts);
+    }
+  }catch(e){failed=e.message}
+  list.forEach(p=>sending.delete(p.id));renderOwner();ownPullAt=Date.now();
+  if(failed)return toast((ids.length?gone.length+' sent, the rest not: ':'Not sent: ')+failed);
+  const m=gone.length>1?gone.length+' are final. The owners see them now':words?'Final: '+words:'Final. The owners see it now';
+  toast(m.length>130?m.slice(0,128)+'...':m,'Undo',async()=>{try{await takeBack(ids,gone.map(p=>Object.assign({},p,{live:0})));toast('Back in your drafts')}catch(e){toast('Could not undo: '+e.message)}});
+}
+async function takeBack(ids,was){
+  await api('delete',{ids});const s=new Set(ids),l=was||S.ownSent.filter(x=>s.has(x.id)).map(x=>({id:x.id,tag:x.tag,text:x.text,date:x.date,time:x.time,at:Date.now()}));
+  S.ownSent=S.ownSent.filter(x=>!s.has(x.id));S.ownDrafts=l.filter(p=>!S.ownDrafts.some(q=>q.id===p.id)).concat(S.ownDrafts);save();renderOwner();
+}
+$('#ownSent').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('.osr'),p=r&&S.ownSent.find(x=>x.id===r.dataset.id);if(!p)return;
+  if(b.dataset.a==='edit'){S.ownDrafts.unshift({id:p.id,tag:p.tag,text:p.text,date:p.date,time:p.time,at:Date.now(),live:1});save();renderOwner();const c=cardOf(p.id);if(c)c.scrollIntoView({block:'center'});return toast('Now in your drafts. Change it, then tap Final')}
+  if(b.dataset.a==='remove'){
+    if(!connected())return toast('Connect Google first');
+    b.disabled=true;b.textContent='Taking back';
+    try{await takeBack([p.id]);toast('Taken back. It is in your drafts again')}catch(err){b.disabled=false;b.textContent='Take back';toast('Could not take it back: '+err.message)}
+  }
+});
+
+/* ---------- photos and videos for an update. They go up through the Kingston HQ script as soon as you add them.
+   Until they have arrived they stay on this phone, also when the app is closed. The owners can open them only after Final ---------- */
+const MOST=6,rootId=id=>String(id).replace(/-0$/,'');
+const hq=()=>{try{return HQ}catch(e){return null}},hqOn=()=>{const H=hq();return !!(H&&H.pick&&H.key('staff'))};
+let PM={},Q=[],local={},picFor='',pumping=false,pmRev=0,hqTry=0;
+try{PM=JSON.parse(localStorage.getItem('pa.pics'))||{}}catch(e){}
+const keepPM=()=>{pmRev++;try{localStorage.setItem('pa.pics',JSON.stringify(PM))}catch(e){}};
+const setPM=(id,l)=>{if(l&&l.some(Boolean))PM[id]=l;else delete PM[id];keepPM()};
+const hasPics=id=>{const r=rootId(id);return (PM[r]||[]).some(Boolean)||Q.some(f=>f.d===r)};
+const pdb=new Promise(ok=>{try{const q=indexedDB.open('pa-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'u'});q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch(e){ok(null)}});
+const pop=async(mode,fn)=>{const d=await pdb;if(!d)return null;return new Promise((ok,no)=>{const t=d.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error||new Error('full'))})};
+function picsHTML(id,edit){
+  const r=rootId(id),l=PM[r]||[];
+  return l.map((k,n)=>{
+    if(!k)return '';const ref='b|'+r+'|'+n,x=edit?'<button class="px" data-a="rmpic" data-n="'+n+'" aria-label="Remove '+(k==='v'?'video':'photo')+'">×</button>':'';
+    return '<span class="pic">'+(k==='v'?'<button data-film="'+esc(ref)+'" aria-label="Play video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Video</button>':'<button data-p="'+esc(ref)+'" aria-label="Open photo">'+(local[ref]?'<img alt="Photo" src="'+local[ref]+'">':'Photo')+'</button>')+x+'</span>';
+  }).join('')+Q.filter(f=>f.d===r).map(f=>'<span class="pic'+(f.wait?' bad':'')+'" data-up="'+esc(f.u)+'">'+(f.k==='v'?'<video src="'+f.url+'#t=0.1" muted playsinline preload="metadata"></video>':'<img alt="Photo" src="'+f.url+'">')+'<i>'+upLbl(f)+'</i><button class="px" data-a="rmq" data-u="'+esc(f.u)+'" aria-label="Remove">×</button></span>').join('');
+}
+const upLbl=f=>f.wait?'Waiting':f.pct?Math.round(f.pct*100)+'%':'Saving';
+function photosIn(box){const H=hq();if(H&&H.key('staff')&&box.querySelector('[data-p]'))H.photos(box,['staff'])}
+function paintPics(r){
+  document.querySelectorAll('.opd,.osr').forEach(c=>{if(rootId(c.dataset.id)!==r||/-[1-9]\d*$/.test(c.dataset.id))return;const b=c.querySelector('.pics');b.innerHTML=picsHTML(r,c.classList.contains('opd'));photosIn(b)});
+}
+$('#picIn').addEventListener('change',e=>{const l=[...e.target.files],id=picFor;picFor='';if(l.length&&id)addPics(id,l)});
+$('#picIn').addEventListener('cancel',()=>{picFor=''});
+async function addPics(id,files){
+  const r=rootId(id);
+  if(!hq()||!hq().pick){toast('Photos need the internet. Try again in a moment');return loadHQ()}
+  if(!hqOn())return toast('Paste link 1 first, then add photos','Connect',()=>{if(IN)parent.postMessage({hq:'connect'},location.origin);else location.href='/kingston-headquarters/#connect'});
+  let room=MOST-(PM[r]||[]).filter(Boolean).length-Q.filter(f=>f.d===r).length,no=files.length>room?'Only '+MOST+' photos or videos in one update':'';
+  for(const f of files.slice(0,Math.max(0,room))){
+    try{const x=Object.assign(await hq().pick(f),{u:uid(),d:r,at:Date.now()});Q.push(x);paintPics(r);
+      pop('readwrite',o=>o.put({u:x.u,d:x.d,k:x.k,mime:x.mime,blob:x.blob,at:x.at})).catch(()=>{})}catch(err){no=err.message}
+  }
+  if(no)toast(no);pump();
+}
+async function dropWaiting(u){const f=Q.find(x=>x.u===u);if(!f)return;f.stop=true;Q=Q.filter(x=>x!==f);URL.revokeObjectURL(f.url);paintPics(f.d);pop('readwrite',o=>o.delete(u)).catch(()=>{})}
+async function dropPic(id,n){
+  const r=rootId(id),was=(PM[r]||[]).slice();if(!was[n])return;const next=was.slice();next[n]='';setPM(r,next);paintPics(r);
+  try{const j=await hq().call(['staff'],'detach',{id:r,i:n});setPM(r,j.l)}catch(e){setPM(r,was);paintPics(r);toast('Not removed: '+e.message)}
+}
+let pumpT=0;
+async function pump(){
+  if(pumping||!hqOn())return;pumping=true;
+  for(let f;(f=Q.find(x=>!x.wait));){
+    try{
+      await hq().upload(['staff'],f,p=>{f.pct=p;const i=document.querySelector('[data-up="'+f.u+'"] i');if(i)i.textContent=upLbl(f)},{to:'update'});
+      if(f.stop)continue;
+      const j=await hq().call(['staff'],'attach',{id:f.d,t:f.t});
+      if(f.stop){hq().call(['staff'],'detach',{id:f.d,i:j.i}).catch(()=>{});continue}
+      if(f.k==='p')local['b|'+f.d+'|'+j.i]=f.url;Q=Q.filter(x=>x!==f);setPM(f.d,j.l);paintPics(f.d);pop('readwrite',o=>o.delete(f.u)).catch(()=>{});
+    }catch(e){if(/did not arrive/.test(e.message)){f.t='';f.from=0;f.done=false}f.wait=1;f.err=e.message==='join'?'Your link was changed. Open link 1 from your email again':e.message;paintPics(f.d)}
+  }
+  pumping=false;clearTimeout(pumpT);if(Q.some(f=>f.wait))pumpT=setTimeout(again,20000);
+}
+function again(){Q.forEach(f=>{f.wait=0});pump()}
+async function picsUp(id,tell){   // Final waits here until every photo and video of this draft has arrived
+  const r=rootId(id),left=()=>Q.filter(f=>f.d===r);if(!left().length)return;
+  if(!hqOn())throw new Error('the photos could not go. Paste link 1 first');
+  left().forEach(f=>{f.wait=0});
+  while(left().length){pump();const bad=left().find(f=>f.wait);if(bad)throw new Error('the '+(bad.k==='v'?'video':'photo')+' did not go up. '+bad.err);tell((left()[0].k==='v'?'Video ':'Photo ')+Math.round((left()[0].pct||0)*100)+'%');await new Promise(k=>setTimeout(k,300))}
+}
+/* a deleted draft: its photos go to the Drive bin a little later, so Undo still has them */
+const goneList=()=>{try{return JSON.parse(localStorage.getItem('pa.gone'))||[]}catch(e){return []}},keepGone=l=>{try{localStorage.setItem('pa.gone',JSON.stringify(l))}catch(e){}};
+function forget(id){if(!hasPics(id))return;keepGone(goneList().filter(g=>g.id!==rootId(id)).concat({id:rootId(id),at:Date.now()}));setTimeout(sweep,9000)}
+async function sweep(){
+  const used=new Set(S.ownDrafts.concat(S.ownSent).map(p=>rootId(p.id)));
+  for(const g of goneList()){
+    if(Date.now()-g.at<8000)continue;
+    if(!used.has(g.id)){Q.filter(f=>f.d===g.id).forEach(f=>dropWaiting(f.u));if(PM[g.id]){if(!hqOn())return;try{await hq().call(['staff'],'detach',{id:g.id});setPM(g.id,[])}catch(e){return}}}
+    keepGone(goneList().filter(x=>x.id!==g.id));
+  }
+}
+let pmAt=0;
+async function pullPics(){
+  if(!hqOn()||Date.now()-pmAt<60000)return;pmAt=Date.now();const rev=pmRev;
+  try{const j=await hq().call(['staff'],'pics');if(rev!==pmRev||JSON.stringify(j.m)===JSON.stringify(PM))return;PM=j.m;keepPM();[...new Set([...document.querySelectorAll('.opd,.osr')].map(c=>rootId(c.dataset.id)))].forEach(paintPics)}catch(e){}
+}
+function loadHQ(){
+  if(inClaude()||hq()||hqTry===1)return;hqTry=1;const s=document.createElement('script');s.src='/kingston-headquarters/hq.js?v=5';
+  s.onerror=()=>{hqTry=0;s.remove()};
+  s.onload=async()=>{hqTry=2;let l=[];try{l=await pop('readonly',o=>o.getAll())||[]}catch(e){}
+    l.filter(x=>!Q.some(f=>f.u===x.u)).sort((a,b)=>a.at-b.at).forEach(x=>{x.url=URL.createObjectURL(x.blob);Q.push(x)});
+    renderOwner();pump();sweep();pullPics()};
+  document.head.append(s);
+}
+window.addEventListener('online',()=>{loadHQ();again()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadHQ();again();pullPics()}});
 async function copyOwnerLink(){
   if(!connected())return toast('Connect Google first');
   try{const j=await api('ownerlink');const f=$('#cLink');f.value=j.url;f.hidden=false;copyText(j.url,'Owner link copied. Send it to the owner')}
   catch(e){toast('Could not get the link: '+e.message)}
 }
-$('#ownStatus').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='setup')openMenu();if(b.dataset.a==='olink'){openMenu();copyOwnerLink()}});
+$('#ownStatus').addEventListener('click',e=>{if(e.target.closest('[data-a]'))IN&&!connected()?parent.postMessage({hq:'connect'},location.origin):openMenu()});
 
 /* daily backup to Google Drive: once a day, and again after changes (at most every 2 hours) */
 let bkBusy=false;
@@ -1202,7 +1315,7 @@ $('#cBackup').onclick=()=>backupNow(true);
 let syncT=null,syncBusy=false,pullN=0;
 const dirty=()=>(S.changedAt||0)>(C.syncedAt||0);
 const syncOn=()=>connected()&&C.ok&&C.sync;
-const isEmpty=()=>!S.todo.length&&!S.brief.length&&!S.entries.length&&!S.archive.length;
+const isEmpty=()=>!S.todo.length&&!S.brief.length&&!S.entries.length&&!S.ownDrafts.length&&!S.archive.length;
 function setSyncNote(t){C.syncMsg=t;saveC();const n=$('#syncNote');if(n)n.textContent=t}
 function syncSoon(){try{if(!syncOn()||C.choose)return}catch(e){return}clearTimeout(syncT);syncT=setTimeout(pushSync,3000)}
 async function pushSync(force){
@@ -1247,7 +1360,7 @@ function renderSync(){
 $('#cSync').addEventListener('change',e=>{C.sync=e.target.checked;C.choose=false;saveC();renderSync();if(C.sync){if(!C.ok)toast('Tap Test first');startSync()}});
 $('#useCloud').onclick=async()=>{const old=JSON.stringify(S);try{localStorage.setItem('pa.prevLocal',old)}catch(e){}C.choose=false;saveC();try{await takeCloud();toast('Using the Google copy on this device')}catch(e){toast('Could not load: '+e.message)}renderSync()};
 $('#useLocal').onclick=async()=>{C.choose=false;saveC();const ok=await pushSync(true);toast(ok?'Done. This device is now the copy every device uses':'Could not reach Google just now. It will keep trying by itself');renderSync()};
-function countText(v){const n=a=>(Array.isArray(a)?a.filter(t=>!t.done).length:0);return n(v.todo)+' to dos, '+((v.entries||[]).length)+' recordings'}
+function countText(v){const n=a=>(Array.isArray(a)?a.filter(t=>!t.done).length:0);return n(v.todo)+' to dos, '+((v.entries||[]).length+(v.ownDrafts||[]).length)+' drafts'}
 $('#cPrevLocal').onclick=()=>{
   let v=null;try{v=JSON.parse(localStorage.getItem('pa.prevLocal'))}catch(e){}if(!v)return toast('Nothing saved to bring back');
   const old=JSON.stringify(S);try{localStorage.setItem('pa.beforeRestore',old)}catch(e){}
@@ -1270,14 +1383,14 @@ function readConnectLink(){
 $('#cOwner').onclick=copyOwnerLink;
 
 /* ---------- panels ---------- */
-const VIEWS=['record','todo','owner'];
+const VIEWS=['record','todo'];
 function go(v){
-  if(v==='briefings')v='owner';if(!VIEWS.includes(v))v='record';view=v;
-  VIEWS.forEach(x=>{$('#'+x).hidden=x!==v});
+  if(!VIEWS.includes(v))v='record';view=v;   // old links to #owner and #briefings open here too
+  if(IN)$('#ttl').textContent=v==='todo'?'To do':'Record';
+  VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v});
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(location.hash!=='#'+v)try{location.hash=v}catch(_){}
-  if(v==='record')document.querySelectorAll('#ents .txt').forEach(grow);
-  if(v==='owner')pullOwnerSent();
+  if(v==='record'){document.querySelectorAll('#ownDrafts .txt').forEach(grow);pullOwnerSent()}
 }
 let ownPullAt=0;
 async function pullOwnerSent(){ // the owner page can be edited with the PIN, so take its list as the truth
@@ -1285,9 +1398,9 @@ async function pullOwnerSent(){ // the owner page can be edited with the PIN, so
   ownPullAt=Date.now();
   try{
     const j=await api('owner_list');if(!Array.isArray(j.rows))return;
-    const rows=j.rows.map(r=>({id:String(r.id),date:r.date,time:r.time||'',tag:r.tag,text:r.text}));
-    const sig=a=>a.map(r=>[r.id,r.date,r.time,r.tag,r.text].join('|')).sort().join('\n');
-    if(sig(rows)!==sig(S.ownSent)){S.ownSent=rows.slice(0,600);save();renderOwner()}
+    const rows=j.rows.map(r=>({id:String(r.id),date:r.date,time:r.time||'',tag:r.tag,text:r.text,at:+r.at||0}));
+    const sig=a=>a.map(r=>[r.id,r.date,r.time,r.tag,r.text,r.at?1:0].join('|')).sort().join('\n');
+    if(sig(rows)!==sig(S.ownSent)){S.ownSent=rows.sort((a,b)=>b.at-a.at).slice(0,600);save();renderFinal()}
   }catch(e){}
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){go(b.dataset.v);scrollTo(0,0)}});
@@ -1316,7 +1429,7 @@ $('#wipe').onclick=e=>{
 
 /* ---------- start ---------- */
 const fromLink=readConnectLink();
-rollDay();renderAll();go(location.hash.slice(1));setTimeout(backupIfDue,4000);
+rollDay();renderAll();go(location.hash.slice(1));setTimeout(backupIfDue,4000);if(moved)persist();loadHQ();
 if(fromLink&&connected())api('ping').then(j=>{C.ai=!!j.ai;saveC();toast('This device is connected. Syncing...');startSync()}).catch(e=>toast('Link did not connect: '+e.message));
 else setTimeout(()=>{if(syncOn())pullSync()},1500);
 if(S.run.on)keepAwake(true);
